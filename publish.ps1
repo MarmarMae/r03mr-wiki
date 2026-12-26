@@ -12,6 +12,7 @@ $vault   = Join-Path (Split-Path $site) "R03MR"   # the vault sits next to this 
 $content = Join-Path $site "content"
 $folders = @("World Lore", "Players")      # what gets published
 $extra   = @("Timeline.base")              # vault-root files the published notes embed
+$home_   = "Wiki Home.md"                  # vault note used as the site's front page
 $enc     = New-Object Text.UTF8Encoding $false
 
 # Lines that only make sense inside Obsidian.
@@ -24,51 +25,30 @@ $dropLines = @(
 if (Test-Path $content) { Remove-Item $content -Recurse -Force }
 New-Item -ItemType Directory $content | Out-Null
 
+# Copy one note, minus its DM-only sections and Obsidian-only placeholder lines.
+function Publish-Note($source, $dest) {
+  $rel  = $source.Substring($vault.Length + 1)
+  New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+  $text = [IO.File]::ReadAllText($source)
+  if (([regex]::Matches($text, '%%')).Count % 2) {
+    throw "Unclosed %% DM section in '$rel'. Fix it in Obsidian, then publish again."
+  }
+  $text = [regex]::Replace($text, '%%[\s\S]*?%%', '')
+  foreach ($pattern in $dropLines) { $text = [regex]::Replace($text, $pattern, '') }
+  [IO.File]::WriteAllText($dest, $text.TrimEnd() + "`n", $enc)
+}
+
 $count = 0
 foreach ($folder in $folders) {
   Get-ChildItem (Join-Path $vault $folder) -Recurse -File -Filter *.md | ForEach-Object {
-    $rel  = $_.FullName.Substring($vault.Length + 1)
-    $dest = Join-Path $content $rel
-    New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
-
-    $text = [IO.File]::ReadAllText($_.FullName)
-    if (([regex]::Matches($text, '%%')).Count % 2) {
-      throw "Unclosed %% DM section in '$rel'. Fix it in Obsidian, then publish again."
-    }
-    $text = [regex]::Replace($text, '%%[\s\S]*?%%', '')
-    foreach ($pattern in $dropLines) { $text = [regex]::Replace($text, $pattern, '') }
-    [IO.File]::WriteAllText($dest, $text.TrimEnd() + "`n", $enc)
+    Publish-Note $_.FullName (Join-Path $content $_.FullName.Substring($vault.Length + 1))
     $count++
   }
 }
 foreach ($file in $extra) { Copy-Item (Join-Path $vault $file) (Join-Path $content $file) }
 
-# Home page of the site.
-[IO.File]::WriteAllText((Join-Path $content "index.md"), @"
----
-title: R03MR wiki
-cssclasses:
-  - home
----
-``````base
-filters:
-  and:
-    - 'file.folder == "World Lore/" + file.name'
-views:
-  - type: cards
-    name: World Lore
-    order:
-      - file.name
-    sort:
-      - property: file.name
-        direction: ASC
-``````
-
-Welcome to the world of R03MR.
-
-- [[World Lore]]: the city of Khamsa, its companies, factions and people
-- [[Players]]: the player characters
-"@, $enc)
+# The site's front page is the vault note "Wiki Home", edited in Obsidian.
+Publish-Note (Join-Path $vault $home_) (Join-Path $content "index.md")
 
 # Last safety check: nothing DM-only may be left in what gets published.
 $leak = Get-ChildItem $content -Recurse -File -Filter *.md | Select-String -Pattern '%%|DM only' -List
