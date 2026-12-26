@@ -3,7 +3,6 @@ tags:
   - player
   - status/alive
 ---
-# Devin
 
 ## Profile
 

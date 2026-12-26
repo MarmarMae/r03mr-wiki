@@ -5,7 +5,6 @@ tags:
   - party/met
   - erland
 ---
-# Fia
 Erland's dear friend [[Clan Rath]] [[Kasatha]]
 
 ## Profile

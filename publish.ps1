@@ -46,12 +46,29 @@ function Publish-Note($source, $dest) {
   }
   $text = [regex]::Replace($text, '%%[\s\S]*?%%', '')
   foreach ($pattern in $dropLines) { $text = [regex]::Replace($text, $pattern, '') }
+  # The website shows each page's name as its title already: drop a "# Name" heading that repeats it.
+  $name = [IO.Path]::GetFileNameWithoutExtension($source)
+  $text = ([regex]('(?m)^# ' + [regex]::Escape($name) + '[ \t]*\r?\n')).Replace($text, '', 1)
   [IO.File]::WriteAllText($dest, $text.TrimEnd() + "`n", $enc)
 }
 
-$count = 0
+# Notes with these tags never go on the website (the Event template's
+# "players don't know yet" and "plot to come" tags).
+$privateTags = @("secret", "timing/planned")
+function Test-Private($source) {
+  $text = [IO.File]::ReadAllText($source)
+  $fm = [regex]::Match($text, '\A---\r?\n([\s\S]*?)\r?\n---')
+  if (-not $fm.Success) { return $false }
+  $tags = [regex]::Match($fm.Groups[1].Value, '(?ms)^tags:[ \t]*(.*?)(?=^\S|\z)')
+  if (-not $tags.Success) { return $false }
+  $listed = [regex]::Matches($tags.Groups[1].Value, '[\w/-]+') | ForEach-Object { $_.Value }
+  return [bool]($listed | Where-Object { $privateTags -contains $_ })
+}
+
+$count = 0; $skipped = 0
 foreach ($folder in $folders) {
   Get-ChildItem (Join-Path $vault $folder) -Recurse -File -Filter *.md | ForEach-Object {
+    if (Test-Private $_.FullName) { $skipped++; return }
     Publish-Note $_.FullName (Join-Path $content $_.FullName.Substring($vault.Length + 1))
     $count++
   }
@@ -65,7 +82,7 @@ Publish-Note (Join-Path $vault $home_) (Join-Path $content "index.md")
 $leak = Get-ChildItem $content -Recurse -File -Filter *.md | Select-String -Pattern '%%|DM only' -List
 if ($leak) { throw "DM-only text left in: " + ($leak.Path -join ", ") }
 
-"Published $count notes into content/."
+"Published $count notes into content/ ($skipped kept private by their tags)."
 
 if ($Push) {
   git -C $site add -A

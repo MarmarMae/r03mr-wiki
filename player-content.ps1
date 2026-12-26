@@ -1,0 +1,207 @@
+# Adds player submissions (from the Google Form, approved by the DM) to the
+# site's content/ folder just before Quartz builds it. Nothing here is committed:
+# the GitHub build runs it on a fresh copy every time.
+#
+#   - Player notes  -> a "Player notes" section at the bottom of the page they're about
+#   - Events        -> pages in World Lore/Events/Player Events (shown in the Timeline)
+#   - Corrections   -> ignored here; they're requests for the DM to act on
+#   - Every page    -> an "Add a player note" link; the Events page an "Add an event" link
+#   - Names of published pages (and their aliases) in player text become links
+#
+# Settings live in player-content.json. Test with a local file:
+#   .\player-content.ps1 -Csv .\sample.csv
+
+param(
+  [string]$Csv,                                   # overrides csvUrl (a file path or URL)
+  [string]$Content = (Join-Path $PSScriptRoot "content")
+)
+$ErrorActionPreference = "Stop"
+$enc = New-Object Text.UTF8Encoding $false
+$cfg = Get-Content (Join-Path $PSScriptRoot "player-content.json") -Raw | ConvertFrom-Json
+if (-not $Csv) { $Csv = $cfg.csvUrl }
+
+# Form question titles = column headers in the sheet. Keep them in sync with the form.
+$Q = @{
+  Kind = "What are you adding?"; Name = "Your name"; Page = "Page"; Note = "Note"
+  Event = "Event name"; When = "When did it happen?"; Who = "Who was involved?"
+  Where = "Where?"; What = "What happened?"
+}
+$eventsDir = Join-Path $Content "World Lore/Events/Player Events"
+
+# ---------- Index of published pages and their aliases ----------
+$pages = @{}      # page name -> file path
+$terms = @{}      # name or alias -> page name
+Get-ChildItem $Content -Recurse -File -Filter *.md | Where-Object Name -ne "index.md" | ForEach-Object {
+  $name = $_.BaseName
+  $pages[$name] = $_.FullName
+  if (-not $terms.ContainsKey($name)) { $terms[$name] = $name }
+  $text = [IO.File]::ReadAllText($_.FullName)
+  $fm = [regex]::Match($text, '\A---\r?\n([\s\S]*?)\r?\n---')
+  if ($fm.Success) {
+    $al = [regex]::Match($fm.Groups[1].Value, '(?ms)^aliases:[ \t]*\r?\n((?:[ \t]+-[^\n]*\n?)*)')
+    if ($al.Success) {
+      foreach ($m in [regex]::Matches($al.Groups[1].Value, '(?m)^[ \t]+-[ \t]*["'']?(.+?)["'']?[ \t]*$')) {
+        $a = $m.Groups[1].Value.Trim()
+        if ($a -and -not $terms.ContainsKey($a)) { $terms[$a] = $name }
+      }
+    }
+  }
+}
+
+# ---------- Helpers ----------
+function ConvertTo-SafeText([string]$s) {
+  # Player text is shown as plain text: no HTML, no wiki links, no DM-comment markers.
+  $s = $s -replace '&', '&amp;' -replace '<', '&lt;' -replace '>', '&gt;'
+  $s = $s -replace '\[', '\[' -replace '\]', '\]' -replace '%%', '%&#37;' -replace '\|', '\|'
+  return $s.Trim()
+}
+
+# One pass over the text: first mention of each page becomes a link. Capitals must
+# match, whole words only, longest names first ("Pipoltr Warbright" before "Pipoltr").
+$sortedTerms = $terms.Keys | Sort-Object { $_.Length } -Descending
+$termRegex = if ($sortedTerms) {
+  [regex]('(?<![\w])(' + (($sortedTerms | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')(?![\w])')
+}
+function Add-Links([string]$safe, [ref]$linked) {
+  if (-not $termRegex) { return $safe }
+  $seen = @{}
+  return $termRegex.Replace($safe, {
+    param($m)
+    $target = $terms[$m.Value]
+    if ($seen[$target]) { return $m.Value }
+    $seen[$target] = $true
+    if ($linked) { $linked.Value += $target }
+    if ($m.Value -eq $target) { return "[[$target]]" }
+    return "[[$target|$($m.Value)]]"
+  })
+}
+
+function Get-FormLink([string]$template, [string]$page) {
+  if (-not $template) { return $null }
+  return $template.Replace("{page}", [uri]::EscapeDataString($page))
+}
+
+function Add-ToPage([string]$path, [string]$block) {
+  $text = [IO.File]::ReadAllText($path).TrimEnd()
+  [IO.File]::WriteAllText($path, $text + "`n`n" + $block.TrimEnd() + "`n", $enc)
+}
+
+function ConvertTo-YamlString([string]$s) { return "'" + ($s -replace "'", "''") + "'" }
+
+# ---------- Read approved submissions ----------
+$rows = @()
+if ($Csv) {
+  $raw = if ($Csv -match '^https?://') { (Invoke-WebRequest $Csv -UseBasicParsing).Content } else { Get-Content $Csv -Raw }
+  if ($raw -is [byte[]]) { $raw = [Text.Encoding]::UTF8.GetString($raw) }
+  $rows = @($raw | ConvertFrom-Csv | Where-Object { $_.($Q.Kind) })
+}
+"Approved submissions: $($rows.Count)"
+
+# ---------- Player events ----------
+$events = @($rows | Where-Object { $_.($Q.Kind) -like "Event*" -and $_.($Q.Event) })
+if ($events) {
+  New-Item -ItemType Directory -Force $eventsDir | Out-Null
+  $home_ = Join-Path $eventsDir "Player Events.md"
+  [IO.File]::WriteAllText($home_, @"
+---
+tags:
+  - player-added
+---
+> [!quote] Player Events
+> Events added by the players, approved by the DM.
+
+## Contents
+
+``````base
+filters:
+  and:
+    - file.inFolder(this.file.folder)
+    - file.path != this.file.path
+views:
+  - type: cards
+    name: Contents
+    order:
+      - file.name
+      - note.storyDate
+    sort:
+      - property: file.name
+        direction: ASC
+``````
+"@, $enc)
+
+  $used = @{}
+  foreach ($e in $events) {
+    $title = ($e.($Q.Event) -replace '[\\/:*?"<>|#^\[\]%]', '').Trim()
+    if (-not $title) { continue }
+    $file = $title; $n = 2
+    while ($used.ContainsKey($file) -or $pages.ContainsKey($file)) { $file = "$title ($n)"; $n++ }
+    $used[$file] = $true
+
+    $people = @()
+    $who  = Add-Links (ConvertTo-SafeText $e.($Q.Who)) ([ref]$people)
+    $where = Add-Links (ConvertTo-SafeText $e.($Q.Where)) $null
+    $what = Add-Links (ConvertTo-SafeText $e.($Q.What)) $null
+    $by   = ConvertTo-SafeText $e.($Q.Name)
+    $chars = if ($people) { "`n" + (($people | Select-Object -Unique | ForEach-Object { "  - " + (ConvertTo-YamlString "[[$_]]") }) -join "`n") } else { " []" }
+
+    $body = @"
+---
+title: $(ConvertTo-YamlString $title)
+tags:
+  - event
+  - timing/history
+  - known
+  - player-added
+type: player
+storyDate: $(ConvertTo-YamlString $e.($Q.When))
+characters:$chars
+---
+| **When** | $(ConvertTo-SafeText $e.($Q.When)) |
+| --- | --- |
+| **Who** | $($who.Replace('|', '\|').Replace('\\|', '\|')) |
+| **Where** | $($where.Replace('|', '\|').Replace('\\|', '\|')) |
+| **Added by** | $by |
+
+## What happened
+
+$what
+"@
+    [IO.File]::WriteAllText((Join-Path $eventsDir "$file.md"), $body, $enc)
+  }
+  "Player events written: $($used.Count)"
+}
+
+# ---------- Player notes ----------
+$notes = @($rows | Where-Object { $_.($Q.Kind) -like "*note*" -and $_.($Q.Note) })
+$byPage = @{}
+foreach ($r in $notes) {
+  $want = "$($r.($Q.Page))".Trim()
+  $target = $terms.Keys | Where-Object { $_ -ieq $want } | Select-Object -First 1
+  if (-not $target) { Write-Warning "Note for unknown page '$want' skipped"; continue }
+  $page = $terms[$target]
+  if (-not $byPage[$page]) { $byPage[$page] = @() }
+  $byPage[$page] += $r
+}
+foreach ($page in $byPage.Keys) {
+  $block = "## Player notes`n"
+  foreach ($r in $byPage[$page]) {
+    $by = ConvertTo-SafeText $r.($Q.Name); if (-not $by) { $by = "A player" }
+    $text = Add-Links (ConvertTo-SafeText $r.($Q.Note)) $null
+    $block += "`n> [!player-note] $by`n" + (($text -split "\r?\n" | ForEach-Object { "> $_" }) -join "`n") + "`n"
+  }
+  Add-ToPage $pages[$page] $block
+}
+"Pages with player notes: $($byPage.Count)"
+
+# ---------- "Add a player note" / "Add an event" links ----------
+foreach ($page in $pages.Keys) {
+  $link = Get-FormLink $cfg.noteFormUrl $page
+  if ($link) { Add-ToPage $pages[$page] "[+ Add a player note]($link)" }
+}
+$eventLink = Get-FormLink $cfg.eventFormUrl ""
+if ($eventLink) {
+  foreach ($p in @("Events", "Player Events")) {
+    $path = if ($pages[$p]) { $pages[$p] } elseif ($p -eq "Player Events" -and (Test-Path (Join-Path $eventsDir "Player Events.md"))) { Join-Path $eventsDir "Player Events.md" }
+    if ($path) { Add-ToPage $path "[+ Add an event]($eventLink)" }
+  }
+}

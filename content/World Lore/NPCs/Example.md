@@ -4,7 +4,6 @@ tags:
   - status/alive
   - party/unmet
 ---
-# Example
 
 ## Profile
 

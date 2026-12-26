@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Picks up newly approved player notes and events from the Google Sheet.
+  # Rebuilds only when the approved list has changed.
+  schedule:
+    - cron: "*/15 * * * *"
 
 permissions:
   contents: read
@@ -17,14 +21,52 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.unchanged.outputs.skip }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the full history, for created and modified dates
+
+      - name: Download approved player submissions
+        id: sheet
+        shell: pwsh
+        run: |
+          $url = (Get-Content player-content.json -Raw | ConvertFrom-Json).csvUrl
+          if ($url) { Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP/players.csv" }
+          else { Set-Content "$env:RUNNER_TEMP/players.csv" "" }
+          $hash = (Get-FileHash "$env:RUNNER_TEMP/players.csv").Hash.Substring(0, 16)
+          "hash=$hash" >> $env:GITHUB_OUTPUT
+
+      # Remembers which version of the sheet was last built.
+      - name: Check whether submissions changed
+        id: seen
+        if: github.event_name == 'schedule'
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/players.csv
+          key: player-sheet-${{ steps.sheet.outputs.hash }}
+
+      - name: Stop if nothing new
+        id: unchanged
+        shell: bash
+        run: |
+          if [ "${{ steps.seen.outputs.cache-hit }}" = "true" ]; then
+            echo "No new approved submissions; skipping the build."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add player notes and events
+        if: steps.unchanged.outputs.skip != 'true'
+        shell: pwsh
+        run: ./player-content.ps1 -Csv "$env:RUNNER_TEMP/players.csv"
+
       - uses: quartz-community/action@v1
+        if: steps.unchanged.outputs.skip != 'true'
 
   deploy:
     needs: build
+    if: needs.build.outputs.skip != 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

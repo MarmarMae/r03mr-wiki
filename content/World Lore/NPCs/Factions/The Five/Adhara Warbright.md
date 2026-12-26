@@ -7,7 +7,6 @@ tags:
   - party/unmet
   - warbright
 ---
-# Adhara Warbright
 
 ## Profile
 

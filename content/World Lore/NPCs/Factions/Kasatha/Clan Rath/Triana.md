@@ -5,7 +5,6 @@ tags:
   - party/met
   - erland
 ---
-# Triana
 
 ## Profile
 Erland's mom.

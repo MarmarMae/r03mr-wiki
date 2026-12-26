@@ -190,3 +190,44 @@ input {
     border-color: var(--lp-accent-deep);
   }
 }
+
+// Player notes (added from the Google Form by player-content.ps1).
+.callout[data-callout="player-note"] {
+  --callout-color: 224, 80, 94;
+  --color: var(--lp-accent);
+  --callout-icon: none;
+  border: 1px solid var(--lp-border);
+  border-left: 3px solid var(--lp-accent);
+  border-radius: var(--lp-radius);
+  background: var(--lp-surface);
+  .callout-icon {
+    display: none;
+  }
+  .callout-title {
+    font-family: var(--lp-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lp-accent);
+  }
+}
+
+// "+ Add a player note" / "+ Add an event" links.
+a.external[href*="docs.google.com/forms"] {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px dashed var(--lp-border);
+  border-radius: var(--lp-radius);
+  font-family: var(--lp-mono);
+  font-size: 0.85rem;
+  color: var(--lp-muted);
+  background: none;
+  &:hover {
+    color: var(--lp-accent);
+    border-color: var(--lp-accent);
+  }
+  svg.external-icon {
+    display: none;
+  }
+}
