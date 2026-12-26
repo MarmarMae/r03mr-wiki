@@ -9,6 +9,11 @@ tags:
 ## Contents
 
 ```base
+properties:
+  file.name:
+    displayName: Name
+  file.folder:
+    displayName: Folder
 filters:
   and:
     - file.inFolder(this.file.folder)
@@ -22,6 +27,14 @@ views:
     sort:
       - property: file.folder
         direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Sort
+    order:
+      - file.name
+      - file.folder
+    sort:
       - property: file.name
         direction: ASC
 ```
