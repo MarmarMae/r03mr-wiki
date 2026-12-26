@@ -21,7 +21,7 @@ $content = Join-Path $site "content"
 # Start from the latest published copy, so a manual publish never clashes
 # with one the automatic job made in the meantime.
 if ($Push) { git -C $site pull -q --ff-only }
-$folders = @("World Lore", "Players")      # what gets published
+$folders = @("World Lore", "Players", "General Mechanics")   # what gets published
 $extra   = @("Timeline.base")              # vault-root files the published notes embed
 $home_   = "Wiki Home.md"                  # vault note used as the site's front page
 $enc     = New-Object Text.UTF8Encoding $false

@@ -21,3 +21,4 @@ It's all we want to know.
 
 - [[World Lore]]: the city of Khamsa, its companies, factions and people
 - [[Players]]: the player characters
+- [[General Mechanics]]: how the game works
