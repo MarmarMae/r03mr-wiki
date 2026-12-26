@@ -1,5 +1,5 @@
 {
-    "csvUrl":  "",
+    "csvUrl":  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRgk9wB2MYv2ZgNiZbG4_5oicF2TiD4nbsI9hS-nCjV4N7CgQlwc9jd5u8Gu5fsIdC--3hNF2dV86M2/pub?gid=237711779\u0026single=true\u0026output=csv",
     "noteFormUrl":  "https://docs.google.com/forms/d/e/1FAIpQLSfH2CMcyQPf5xD-XiyhRW8XJrjtdue_4DKkG1RVA0idrLWviA/viewform?usp=pp_url\u0026entry.1378585107=Player+note\u0026entry.2101364162={page}",
     "eventFormUrl":  "https://docs.google.com/forms/d/e/1FAIpQLSfH2CMcyQPf5xD-XiyhRW8XJrjtdue_4DKkG1RVA0idrLWviA/viewform?usp=pp_url\u0026entry.1378585107=Event"
 }
