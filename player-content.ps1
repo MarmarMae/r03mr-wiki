@@ -93,7 +93,8 @@ $rows = @()
 if ($Csv) {
   $raw = if ($Csv -match '^https?://') { (Invoke-WebRequest $Csv -UseBasicParsing).Content } else { Get-Content $Csv -Raw }
   if ($raw -is [byte[]]) { $raw = [Text.Encoding]::UTF8.GetString($raw) }
-  $rows = @($raw | ConvertFrom-Csv | Where-Object { $_.($Q.Kind) })
+  # Only rows whose Approved box is ticked, even if the wrong tab gets published.
+  $rows = @($raw | ConvertFrom-Csv | Where-Object { $_.($Q.Kind) -and "$($_.Approved)".Trim() -eq "TRUE" })
 }
 "Approved submissions: $($rows.Count)"
 
