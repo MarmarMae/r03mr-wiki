@@ -17,7 +17,7 @@ views:
         direction: ASC
 ```
 
-Welcome to the world of R03MR.
+It's all we want to know.
 
 - [[World Lore]]: the city of Khamsa, its companies, factions and people
 - [[Players]]: the player characters

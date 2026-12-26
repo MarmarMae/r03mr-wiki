@@ -3,13 +3,24 @@
 #
 #   .\publish.ps1            refresh content/ from the vault
 #   .\publish.ps1 -Push      refresh, then commit and push (the site rebuilds on GitHub)
+#
+# Normally this runs by itself: the vault repo's "Publish wiki" job calls it on
+# GitHub (with -Vault pointing at its copy of the vault) whenever the vault syncs.
 
-param([switch]$Push)
+param(
+  [switch]$Push,
+  # The vault folder. By default, the R03MR folder next to this one.
+  [string]$Vault = (Join-Path (Split-Path $PSScriptRoot) "R03MR")
+)
 $ErrorActionPreference = "Stop"
 
 $site    = $PSScriptRoot
-$vault   = Join-Path (Split-Path $site) "R03MR"   # the vault sits next to this folder
+$vault   = (Resolve-Path $Vault).Path.TrimEnd('\', '/')
 $content = Join-Path $site "content"
+
+# Start from the latest published copy, so a manual publish never clashes
+# with one the automatic job made in the meantime.
+if ($Push) { git -C $site pull -q --ff-only }
 $folders = @("World Lore", "Players")      # what gets published
 $extra   = @("Timeline.base")              # vault-root files the published notes embed
 $home_   = "Wiki Home.md"                  # vault note used as the site's front page
