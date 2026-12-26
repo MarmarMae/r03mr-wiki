@@ -130,6 +130,43 @@ article table {
   }
 }
 
+// No dates in the automatic folder lists.
+.section-li > .section {
+  grid-template-columns: 3fr 1fr;
+  > .meta {
+    display: none;
+  }
+}
+
+// Home page: World Lore's sections as big Launchpad-style cards.
+.home .bases-card {
+  min-height: 7.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background:
+    radial-gradient(100% 100% at 20% 0%, rgba(162, 11, 26, 0.45), transparent 70%),
+    var(--lp-bg);
+  .bases-card-body,
+  .bases-card-row {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  .bases-card-label {
+    display: none;
+  }
+  .bases-card-value,
+  .bases-card-value a {
+    font-family: var(--lp-mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: left;
+    justify-content: flex-start;
+  }
+}
+
 // Tags as small outlined pills.
 a.tag-link,
 .multi-select-pill {

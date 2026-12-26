@@ -4,5 +4,6 @@ aliases:
 tags:
   - adhara
   - location
+  - company
 ---
 [[NeoTitania Labs]]' megafarm.

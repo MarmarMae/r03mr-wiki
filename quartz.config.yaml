@@ -28,3 +28,6 @@ plugins:
   # No light/dark switch: the site always uses the Launchpad look.
   - source: "@quartz-community/darkmode"
     enabled: false
+  # No "Dec 26, 2026, 1 min read" line under page titles.
+  - source: "@quartz-community/content-meta"
+    enabled: false

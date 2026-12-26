@@ -1,5 +1,6 @@
 ---
 tags:
+  - company
 ---
 
 > [!quote] Untitled
@@ -20,6 +21,10 @@ filters:
 views:
   - type: cards
     name: Contents
+    filters:
+      or:
+        - file.folder == this.file.folder
+        - 'file.folder == this.file.folder + "/" + file.name'
     order:
       - file.name
       - file.folder

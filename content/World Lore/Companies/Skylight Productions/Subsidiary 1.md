@@ -1,4 +1,5 @@
 ---
 tags:
+  - company
 ---
 [[Rapeto Warbright]]
