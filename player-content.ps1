@@ -3,7 +3,7 @@
 # the GitHub build runs it on a fresh copy every time.
 #
 #   - Player notes  -> a "Player notes" section at the bottom of the page they're about
-#   - Events        -> pages in World Lore/Events/Player Events (shown in the Timeline)
+#   - Events        -> pages in World Lore/Events/Player Events (Timeline; in the vault, StoryLine scenes)
 #   - Corrections   -> ignored here; they're requests for the DM to act on
 #   - Every page    -> an "Add a player note" link; the Events page an "Add an event" link
 #   - Names of published pages (and their aliases) in player text become links
@@ -201,7 +201,7 @@ tags:
   - timing/history
   - known
   - player-added
-type: player
+type: scene
 storyDate: $(ConvertTo-YamlString $e.($Q.When))
 characters:$chars
 ---
