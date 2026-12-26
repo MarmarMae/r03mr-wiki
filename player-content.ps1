@@ -250,6 +250,45 @@ foreach ($page in $byPage.Keys) {
 "Pages with player notes: $($byPage.Count)"
 if ($VaultOut) { return }
 
+# ---------- Story timeline page (the website's take on StoryLine) ----------
+# Every published event, yours and the players', in sequence order as cards.
+$sep = " " + [char]0x00B7 + " "
+$hidden = @("event", "timing/history", "known", "player-added")
+$story = foreach ($f in Get-ChildItem (Join-Path $Content "World Lore/Events") -Recurse -File -Filter *.md -ErrorAction SilentlyContinue) {
+  $text = [IO.File]::ReadAllText($f.FullName)
+  $fm = [regex]::Match($text, '\A---\r?\n([\s\S]*?)\r?\n---')
+  if (-not $fm.Success) { continue }
+  $y = $fm.Groups[1].Value
+  $tags = [regex]::Matches(([regex]::Match($y, '(?ms)^tags:[ \t]*(.*?)(?=^\S|\z)').Groups[1].Value), '(?m)^\s*-\s*([\w/-]+)') | ForEach-Object { $_.Groups[1].Value }
+  if ($tags -notcontains "event") { continue }
+  $field = { param($k) ([regex]::Match($y, "(?m)^${k}:[ \t]*['""]?(.*?)['""]?[ \t]*$").Groups[1].Value).Trim() }
+  $seq = & $field "sequence"
+  $people = [regex]::Matches(([regex]::Match($y, '(?ms)^characters:[ \t]*(.*?)(?=^\S|\z)').Groups[1].Value), '\[\[([^\]|]+)') | ForEach-Object { $_.Groups[1].Value }
+  $desc = ([regex]::Match($text, '(?m)^\|\s*\*\*Description\*\*\s*\|\s*(.*?)\s*\|\s*$').Groups[1].Value).Trim()
+  if (-not $desc) { $desc = ([regex]::Match($text, '(?ms)^## What happened\s*\n+(.+?)(\n\n|\z)').Groups[1].Value).Trim() }
+  if ($desc.Length -gt 220) { $desc = $desc.Substring(0, 217).TrimEnd() + [char]0x2026 }
+  [pscustomobject]@{
+    Name = $f.BaseName; Seq = $seq; SeqNum = $(if ($seq -match '^\d+(\.\d+)?$') { [double]$seq } else { [double]::MaxValue })
+    When = & $field "storyDate"; People = @($people | Select-Object -Unique); Desc = $desc
+    Player = $tags -contains "player-added"; Lines = @($tags | Where-Object { $hidden -notcontains $_ })
+  }
+}
+$storyPage = "---`ntitle: Story Timeline`ncssclasses:`n  - story-timeline`n---`n"
+$storyPage += "Every event in the order it happened. Events added by players are marked.`n"
+if (-not $story) { $storyPage += "`n*No events yet.*`n" }
+foreach ($e in ($story | Sort-Object SeqNum, When, Name)) {
+  $label = @(); if ($e.Seq) { $label += "#$($e.Seq)" }; if ($e.When) { $label += $e.When }; if ($e.Player) { $label += "player-added" }
+  $storyPage += "`n> [!story] $(if ($label) { $label -join $sep } else { 'Undated' })`n> ### [[$($e.Name)]]`n"
+  if ($e.Desc) { $storyPage += "> $($e.Desc)`n" }
+  if ($e.People) { $storyPage += ">`n> **People:** $(($e.People | ForEach-Object { "[[$_]]" }) -join ', ')`n" }
+  if ($e.Lines) { $storyPage += ">`n> $(($e.Lines | ForEach-Object { "#$_" }) -join ' ')`n" }
+}
+New-Item -ItemType Directory -Force (Join-Path $Content "World Lore/Events") | Out-Null
+$storyFile = Join-Path $Content "World Lore/Events/Story Timeline.md"
+[IO.File]::WriteAllText($storyFile, $storyPage, $enc)
+if ($pages["Events"]) { Add-ToPage $pages["Events"] "**[[Story Timeline|Story timeline]]**: every event in order, as cards." }
+"Story timeline events: $(@($story).Count)"
+
 # ---------- "Add a player note" / "Add an event" links ----------
 foreach ($page in $pages.Keys) {
   $link = Get-FormLink $cfg.noteFormUrl $page
