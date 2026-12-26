@@ -1,0 +1,27 @@
+filters:
+  and:
+    - file.hasTag("event")
+    - '!file.inFolder("Templates")'
+properties:
+  file.name:
+    displayName: Event
+  note.sequence:
+    displayName: "#"
+  note.storyDate:
+    displayName: When
+  note.characters:
+    displayName: People involved
+  file.tags:
+    displayName: Tags
+views:
+  - type: table
+    name: Timeline
+    order:
+      - sequence
+      - file.name
+      - storyDate
+      - characters
+      - file.tags
+    sort:
+      - property: sequence
+        direction: ASC

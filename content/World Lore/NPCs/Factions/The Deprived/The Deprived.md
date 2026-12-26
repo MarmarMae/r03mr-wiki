@@ -1,0 +1,29 @@
+---
+aliases:
+  - Deprived
+tags:
+---
+
+> [!quote] Untitled
+> placeholder
+
+## Contents
+
+```base
+filters:
+  and:
+    - file.inFolder(this.file.folder)
+    - file.path != this.file.path
+views:
+  - type: cards
+    name: Contents
+    order:
+      - file.name
+      - file.folder
+    sort:
+      - property: file.folder
+        direction: ASC
+      - property: file.name
+        direction: ASC
+```
+A bunch of lunatics who voluntarily choose to undergo [[Alleviation]] and while refusing [[Augmentation]] to become closer to... something

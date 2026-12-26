@@ -1,0 +1,30 @@
+extends: default
+configuration:
+  pageTitle: R03MR wiki
+  baseUrl: marmarmae.github.io/r03mr-wiki
+  # Only copy images and other files that published pages actually use.
+  publishAssets: referenced
+  analytics: null
+  # Colours and fonts from the Launchpad dashboard (Templates/Launchpad/view.css).
+  # The site is always dark, like the Launchpad, so both modes use the same palette.
+  theme:
+    typography:
+      header: IBM Plex Mono
+      body: Source Serif 4
+      code: IBM Plex Mono
+    colors:
+      lightMode: &launchpad
+        light: "#1b1b1f"          # page background
+        lightgray: "#3a3a44"      # borders
+        gray: "#999999"           # muted text
+        darkgray: "#dddddd"       # body text
+        dark: "#f2f2f2"           # headings
+        secondary: "#e0505e"      # links and accents
+        tertiary: "#ff8a94"       # link hover
+        highlight: rgba(162, 11, 26, 0.18)
+        textHighlight: "#a20b1a66"
+      darkMode: *launchpad
+plugins:
+  # No light/dark switch: the site always uses the Launchpad look.
+  - source: "@quartz-community/darkmode"
+    enabled: false

@@ -1,0 +1,155 @@
+@use "./variables.scss" as *;
+
+// The R03MR Launchpad look (Templates/Launchpad/view.css in the vault).
+:root {
+  --lp-bg: #1b1b1f;
+  --lp-surface: #222228;
+  --lp-raised: #2c2c34;
+  --lp-border: #3a3a44;
+  --lp-accent-deep: #a20b1a;
+  --lp-accent: #e0505e;
+  --lp-muted: #999999;
+  --lp-faint: #666666;
+  --lp-radius: 8px;
+  --lp-mono: var(--headerFont);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--lp-bg);
+}
+
+// Site name in the sidebar: "> R03MR wiki", like the Launchpad header.
+.page-title {
+  font-family: var(--lp-mono);
+  letter-spacing: 0.04em;
+  a::before {
+    content: "> ";
+    color: var(--lp-accent);
+  }
+}
+
+// Section headings get the Launchpad's "// LABEL" style.
+article h2 {
+  font-family: var(--lp-mono);
+  font-size: 1rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--lp-muted);
+  border-bottom: 1px solid var(--lp-border);
+  padding-bottom: 0.3em;
+  &::before {
+    content: "// ";
+    color: var(--lp-faint);
+  }
+}
+
+h1.article-title,
+article h1 {
+  font-family: var(--lp-mono);
+}
+
+// Explorer, breadcrumbs, dates, sidebar headings: monospace like the dashboard.
+.explorer,
+.breadcrumb-container,
+.content-meta,
+.backlinks,
+.graph,
+.toc,
+.search > .search-button,
+.page-footer {
+  font-family: var(--lp-mono);
+  font-size: 0.9em;
+}
+.left h2,
+.right h2,
+.explorer .title-button h2 {
+  font-family: var(--lp-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  color: var(--lp-muted);
+}
+
+// The quote box on folder pages becomes the Launchpad's red-glow banner.
+.callout[data-callout="quote"] {
+  --callout-color: 224, 80, 94;
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius);
+  background:
+    radial-gradient(120% 140% at 0% 100%, rgba(162, 11, 26, 0.45), transparent 60%),
+    linear-gradient(135deg, var(--lp-surface), var(--lp-bg));
+  padding: 1.4rem 1.6rem;
+  .callout-title {
+    font-family: var(--lp-mono);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    color: var(--lp-muted);
+  }
+  .callout-content {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 1.35rem;
+    color: #f2f2f2;
+  }
+}
+
+// Panels: properties box, Contents cards, tables.
+.note-properties,
+.bases-card,
+article table {
+  background: var(--lp-surface);
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius);
+}
+.bases-card {
+  background:
+    radial-gradient(100% 100% at 20% 0%, rgba(162, 11, 26, 0.25), transparent 70%),
+    var(--lp-surface);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+  &:hover {
+    border-color: var(--lp-accent-deep);
+    transform: translateY(-2px);
+  }
+  .bases-card-title {
+    font-family: var(--lp-mono);
+  }
+  .bases-card-label {
+    color: var(--lp-faint);
+    font-family: var(--lp-mono);
+    font-size: 0.75em;
+  }
+}
+article table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  th {
+    font-family: var(--lp-mono);
+  }
+}
+
+// Tags as small outlined pills.
+a.tag-link,
+.multi-select-pill {
+  font-family: var(--lp-mono);
+  border: 1px solid var(--lp-border);
+  border-radius: 6px;
+  background: var(--lp-bg);
+  &:hover {
+    border-color: var(--lp-accent-deep);
+  }
+}
+
+// Search box and other inputs.
+.search > .search-button,
+input {
+  background: var(--lp-bg);
+  border: 1px solid var(--lp-border);
+  border-radius: 6px;
+  &:hover,
+  &:focus {
+    border-color: var(--lp-accent-deep);
+  }
+}
