@@ -160,16 +160,23 @@ function Get-Cell([string]$s) { return $s.Replace('|', '\|').Replace('\\|', '\|'
 $npcs = @($rows | Where-Object { $_.($Q.Kind) -like "*NPC*" -and $_.($Q.NpcName) })
 $npcDir = if ($VaultOut) { Join-Path $VaultOut "NPCs" } else { Join-Path $Content "World Lore/NPCs/Player NPCs" }
 $npcFiles = @()
+# First pass: group submissions by name (later ones with the same name update the
+# NPC) and pick each NPC's page name, so they can link to each other.
+$byName = [ordered]@{}
 foreach ($n in $npcs) {
-  # First pass: pick each NPC's page name so they can link to each other.
   $title = ($n.($Q.NpcName) -replace '[\\/:*?"<>|#^\[\]%]', '').Trim()
   if (-not $title) { continue }
-  $file = $title; $i = 2
-  while ($pages.ContainsKey($file) -or $taken.ContainsKey($file) -or ($npcFiles | Where-Object File -eq $file)) { $file = "$title ($i)"; $i++ }
-  $npcFiles += [pscustomobject]@{ Row = $n; Title = $title; File = $file }
-  $pages[$file] = Join-Path $npcDir "$file.md"
-  if (-not $terms.ContainsKey($title)) { $terms[$title] = $file }
+  $key = $title.ToLowerInvariant()
+  if (-not $byName.Contains($key)) {
+    $file = $title; $i = 2
+    while ($pages.ContainsKey($file) -or $taken.ContainsKey($file)) { $file = "$title ($i)"; $i++ }
+    $byName[$key] = [pscustomobject]@{ Title = $title; File = $file; Rows = New-Object System.Collections.ArrayList }
+    $pages[$file] = Join-Path $npcDir "$file.md"
+    if (-not $terms.ContainsKey($title)) { $terms[$title] = $file }
+  }
+  [void]$byName[$key].Rows.Add($n)
 }
+$npcFiles = @($byName.Values)
 if ($npcFiles) {
   Update-TermRegex
   New-Item -ItemType Directory -Force $npcDir | Out-Null
@@ -201,10 +208,23 @@ views:
 "@, $enc)
   }
   foreach ($x in $npcFiles) {
-    $n = $x.Row
-    $cell = { param($k) Get-Cell (Add-Links (ConvertTo-SafeText $n.($Q.$k)) $null) }
-    $back = Add-Links (ConvertTo-SafeText $n.($Q.Back)) $null
-    $by = ConvertTo-SafeText $n.($Q.Name); if (-not $by) { $by = "A player" }
+    # Profile fields: the newest filled-in answer wins; blanks keep the old value.
+    $fields = @{}
+    foreach ($r in $x.Rows) {
+      foreach ($k in "Age", "DOB", "Alleg", "Found", "Look") { if ("$($r.($Q.$k))".Trim()) { $fields[$k] = $r.($Q.$k) } }
+    }
+    $cell = { param($k) Get-Cell (Add-Links (ConvertTo-SafeText $fields[$k]) $null) }
+    # Backstory: later submissions are added underneath, credited to their writer.
+    $parts = @()
+    foreach ($r in $x.Rows) {
+      $txt = Add-Links (ConvertTo-SafeText $r.($Q.Back)) $null
+      if (-not $txt) { continue }
+      $who = ConvertTo-SafeText $r.($Q.Name); if (-not $who) { $who = "A player" }
+      $parts += if (-not $parts) { $txt } else { "*Added by ${who}:* $txt" }
+    }
+    $back = $parts -join "`n`n"
+    $names = @($x.Rows | ForEach-Object { ConvertTo-SafeText $_.($Q.Name) } | Where-Object { $_ } | Select-Object -Unique)
+    $by = if ($names) { $names -join ", " } else { "A player" }
     $body = @"
 ---
 title: $(ConvertTo-YamlString $x.Title)
