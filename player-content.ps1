@@ -13,7 +13,11 @@
 
 param(
   [string]$Csv,                                   # overrides csvUrl (a file path or URL)
-  [string]$Content = (Join-Path $PSScriptRoot "content")
+  [string]$Content = (Join-Path $PSScriptRoot "content"),
+  # Vault mode: write the submissions as notes into this vault folder (which the
+  # script owns and rewrites each run) instead of changing the website's pages.
+  [string]$VaultOut,
+  [string]$VaultRoot                              # the vault, to avoid name clashes
 )
 $ErrorActionPreference = "Stop"
 $enc = New-Object Text.UTF8Encoding $false
@@ -27,6 +31,15 @@ $Q = @{
   Where = "Where?"; What = "What happened?"
 }
 $eventsDir = Join-Path $Content "World Lore/Events/Player Events"
+$taken = @{}      # note names already used in the vault (vault mode)
+if ($VaultOut) {
+  $eventsDir = Join-Path $VaultOut "Events"
+  if ($VaultRoot) {
+    $out = [IO.Path]::GetFullPath($VaultOut)
+    Get-ChildItem $VaultRoot -Recurse -File -Filter *.md | Where-Object { -not $_.FullName.StartsWith($out) } |
+      ForEach-Object { $taken[$_.BaseName] = $true }
+  }
+}
 
 # ---------- Index of published pages and their aliases ----------
 $pages = @{}      # page name -> file path
@@ -100,10 +113,45 @@ if ($Csv) {
 
 # ---------- Player events ----------
 $events = @($rows | Where-Object { $_.($Q.Kind) -like "Event*" -and $_.($Q.Event) })
+if ($VaultOut) {
+  if (Test-Path $VaultOut) { Remove-Item $VaultOut -Recurse -Force }
+  New-Item -ItemType Directory -Force $VaultOut | Out-Null
+  [IO.File]::WriteAllText((Join-Path $VaultOut "Player Submissions.md"), @"
+---
+tags:
+  - player-added
+---
+> [!quote] Player Submissions
+> Approved player notes and events from the Google Form.
+
+Copied here automatically from the sheet's Approved tab. **Don't edit these notes**: the next copy overwrites them. Fix things in the sheet; to keep an event as canon, copy it into Events.
+
+## Contents
+
+``````base
+filters:
+  and:
+    - file.inFolder(this.file.folder)
+    - file.path != this.file.path
+views:
+  - type: table
+    name: Contents
+    order:
+      - file.name
+      - file.folder
+      - note.storyDate
+    sort:
+      - property: file.folder
+        direction: ASC
+      - property: file.name
+        direction: ASC
+``````
+"@, $enc)
+}
 if ($events) {
   New-Item -ItemType Directory -Force $eventsDir | Out-Null
   $home_ = Join-Path $eventsDir "Player Events.md"
-  [IO.File]::WriteAllText($home_, @"
+  if (-not $VaultOut) { [IO.File]::WriteAllText($home_, @"
 ---
 tags:
   - player-added
@@ -128,14 +176,14 @@ views:
       - property: file.name
         direction: ASC
 ``````
-"@, $enc)
+"@, $enc) }
 
   $used = @{}
   foreach ($e in $events) {
     $title = ($e.($Q.Event) -replace '[\\/:*?"<>|#^\[\]%]', '').Trim()
     if (-not $title) { continue }
     $file = $title; $n = 2
-    while ($used.ContainsKey($file) -or $pages.ContainsKey($file)) { $file = "$title ($n)"; $n++ }
+    while ($used.ContainsKey($file) -or $pages.ContainsKey($file) -or $taken.ContainsKey($file)) { $file = "$title ($n)"; $n++ }
     $used[$file] = $true
 
     $people = @()
@@ -190,9 +238,17 @@ foreach ($page in $byPage.Keys) {
     $text = Add-Links (ConvertTo-SafeText $r.($Q.Note)) $null
     $block += "`n> [!player-note] $by`n" + (($text -split "\r?\n" | ForEach-Object { "> $_" }) -join "`n") + "`n"
   }
-  Add-ToPage $pages[$page] $block
+  if ($VaultOut) {
+    $dir = Join-Path $VaultOut "Notes"
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $block = "---`ntags:`n  - player-notes`n---`nPlayer notes about [[$page]].`n`n" + $block.Replace("## Player notes`n", "")
+    [IO.File]::WriteAllText((Join-Path $dir "$page (player notes).md"), $block, $enc)
+  } else {
+    Add-ToPage $pages[$page] $block
+  }
 }
 "Pages with player notes: $($byPage.Count)"
+if ($VaultOut) { return }
 
 # ---------- "Add a player note" / "Add an event" links ----------
 foreach ($page in $pages.Keys) {
