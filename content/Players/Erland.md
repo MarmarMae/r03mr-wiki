@@ -1,8 +1,22 @@
 ---
 tags:
   - player
+  - status/alive
 ---
+# Erland
 
+## Profile
+
+| **Name** | Erland |
+| --- | --- |
+| **Age** |  |
+| **DOB** |  |
+| **Allegiance** |  |
+| **Currently found at** |  |
+| **Appearance** |  |
+
+
+## Backstory
 
 [[Erland]], an Eolas mac Rhiannon of [[Clan Rath]], was just born Erland into the [[Kasatha]] clan of Rath.
 
@@ -27,3 +41,28 @@ In NeoTitania he was noted by his coworkers to be a good researcher and one that
 When Erland first read the file, he was fascinated. Most of it was redacted, but even what remained sounded unbelievable. Some sort of augmentation that could replicate the effects of other augmentations. Either cybernetic or magical in nature, it could replace parts of someone's body to form an augment and then give it back to form another. Such a device had countless uses and Neo Titania wanted more of them. Under Project Cache many of the company's scientists and researchers were tapped to work on this project Erland included.
 
 However, despite the secrecy that [[NeoTitania Labs|NeoTitania]] maintained over this project, it seemed that knowledge of it had leaked. A group of operatives broke into the lab with orders to steal it, destroy the augment, destroy any evidence of its existence, and kill any researchers with knowledge of it. They were intercepted by Neo Titania's security team, and a bloodbath ensued. Erland was in the lab at the time and was caught up in it. As he saw his coworkers die one by one, he stumbled between the saboteurs attempting to escape with what seemed to be a damaged augment and the security teams attempting to kill them. The last thing he remembered was the glass case containing the augmented shattering at his feet and a sharp pain before he felt nothing at all.
+
+## Timeline
+
+```base
+filters:
+  and:
+    - file.hasTag("event")
+    - file.hasLink(this.file)
+views:
+  - type: table
+    name: Events
+    order:
+      - note.sequence
+      - file.name
+      - note.storyDate
+    sort:
+      - property: note.sequence
+        direction: ASC
+```
+
+## Interactions with the party
+
+| Session | Date | Interaction |
+| ------- | ---- | ----------- |
+|         |      |             |
