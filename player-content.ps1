@@ -48,6 +48,7 @@ if ($VaultOut) {
 # ---------- Index of published pages and their aliases ----------
 $pages = @{}      # page name -> file path
 $terms = @{}      # name or alias -> page name
+$kinds = @{}      # page name -> "npc" or "player" (from its tags)
 Get-ChildItem $Content -Recurse -File -Filter *.md | Where-Object Name -ne "index.md" | ForEach-Object {
   $name = $_.BaseName
   $pages[$name] = $_.FullName
@@ -55,6 +56,8 @@ Get-ChildItem $Content -Recurse -File -Filter *.md | Where-Object Name -ne "inde
   $text = [IO.File]::ReadAllText($_.FullName)
   $fm = [regex]::Match($text, '\A---\r?\n([\s\S]*?)\r?\n---')
   if ($fm.Success) {
+    $tg = [regex]::Matches(([regex]::Match($fm.Groups[1].Value, '(?ms)^tags:[ \t]*(.*?)(?=^\S|\z)').Groups[1].Value), '(?m)^\s*-\s*([\w/-]+)') | ForEach-Object { $_.Groups[1].Value }
+    if ($tg -contains "npc") { $kinds[$name] = "npc" } elseif ($tg -contains "player") { $kinds[$name] = "player" }
     $al = [regex]::Match($fm.Groups[1].Value, '(?ms)^aliases:[ \t]*\r?\n((?:[ \t]+-[^\n]*\n?)*)')
     if ($al.Success) {
       foreach ($m in [regex]::Matches($al.Groups[1].Value, '(?m)^[ \t]+-[ \t]*["'']?(.+?)["'']?[ \t]*$')) {
@@ -173,6 +176,7 @@ foreach ($n in $npcs) {
     while ($pages.ContainsKey($file) -or $taken.ContainsKey($file)) { $file = "$title ($i)"; $i++ }
     $byName[$key] = [pscustomobject]@{ Title = $title; File = $file; Rows = New-Object System.Collections.ArrayList }
     $pages[$file] = Join-Path $npcDir "$file.md"
+    $kinds[$file] = "npc"
     if (-not $terms.ContainsKey($title)) { $terms[$title] = $file }
   }
   [void]$byName[$key].Rows.Add($n)
@@ -390,7 +394,15 @@ function Format-Items($items, [string]$callout) {
   foreach ($i in $items) {
     $by = ConvertTo-SafeText $i.By; if (-not $by) { $by = "A player" }
     $text = Add-Links (ConvertTo-SafeText $i.Text) $null
-    $s += "`n> [!$callout] $by`n" + (($text -split "\r?\n" | ForEach-Object { "> $_" }) -join "`n") + "`n"
+    # Signed with an NPC's or a player character's name: link it, and NPC notes
+    # become in-character NPC comments (the DM can post as NPCs this way).
+    $type = $callout; $title = $by
+    $who = Resolve-Page "$($i.By)"
+    if ($who -and $kinds[$who]) {
+      $title = if ($who -eq "$($i.By)".Trim()) { "[[$who]]" } else { "[[$who|$by]]" }
+      if ($kinds[$who] -eq "npc" -and $callout -eq "player-note") { $type = "npc-comment" }
+    }
+    $s += "`n> [!$type] $title`n" + (($text -split "\r?\n" | ForEach-Object { "> $_" }) -join "`n") + "`n"
   }
   return $s
 }

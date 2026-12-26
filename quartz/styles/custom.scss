@@ -285,20 +285,77 @@ article.story-timeline {
   }
 }
 
-// Discrepancies: a player thinks something on the page is different.
+// Discrepancies: something in the record doesn't match what a player remembers.
+// Shown as a small glitch in reality.
+@keyframes lp-glitch {
+  0%, 92%, 100% { transform: none; text-shadow: -1px 0 rgba(255, 60, 90, 0.7), 1px 0 rgba(60, 200, 255, 0.5); }
+  93% { transform: translateX(-2px) skewX(-8deg); text-shadow: -3px 0 rgba(255, 60, 90, 0.9), 3px 0 rgba(60, 200, 255, 0.8); }
+  95% { transform: translateX(2px); clip-path: inset(30% 0 20% 0); }
+  97% { transform: none; clip-path: none; }
+}
 .callout[data-callout="discrepancy"] {
-  --callout-color: 214, 160, 60;
-  --color: #d6a03c;
-  border: 1px dashed #d6a03c88;
+  --callout-color: 224, 80, 94;
+  --color: #ff8a94;
+  border: 1px dashed rgba(224, 80, 94, 0.55);
   border-radius: var(--lp-radius);
-  background: var(--lp-surface);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, rgba(162, 11, 26, 0.18), var(--lp-surface) 60%);
   .callout-icon {
     display: none;
   }
   .callout-title {
     font-family: var(--lp-mono);
     font-size: 0.8rem;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
+    align-items: baseline;
+    animation: lp-glitch 6s infinite steps(1);
+    &::before {
+      content: "// discrepancy noted by ";
+      color: var(--lp-muted);
+    }
+  }
+  .callout-content {
+    font-family: var(--lp-mono);
+    font-size: 0.9rem;
+    color: #e8d6d8;
+  }
+}
+
+// NPC comments: a note signed with an NPC's name, shown in character.
+.callout[data-callout="npc-comment"] {
+  --callout-color: 224, 80, 94;
+  --color: var(--lp-accent);
+  border: 1px solid var(--lp-border);
+  border-radius: var(--lp-radius);
+  background:
+    radial-gradient(120% 160% at 0% 100%, rgba(162, 11, 26, 0.35), transparent 60%),
+    linear-gradient(135deg, var(--lp-surface), var(--lp-bg));
+  .callout-icon {
+    display: none;
+  }
+  .callout-title {
+    font-family: var(--lp-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    align-items: baseline;
+    &::after {
+      content: " says";
+      color: var(--lp-muted);
+    }
+  }
+  .callout-content {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: #f2f2f2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .callout[data-callout="discrepancy"] .callout-title {
+    animation: none;
   }
 }
