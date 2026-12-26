@@ -4,6 +4,7 @@
 #
 #   - Player notes  -> a "Player notes" section at the bottom of the page they're about
 #   - Events        -> pages in World Lore/Events/Player Events (Timeline; in the vault, StoryLine scenes)
+#   - NPCs          -> pages in World Lore/NPCs/Player NPCs, in the NPC layout
 #   - Corrections   -> ignored here; they're requests for the DM to act on
 #   - Every page    -> an "Add a player note" link; the Events page an "Add an event" link
 #   - Names of published pages (and their aliases) in player text become links
@@ -29,6 +30,8 @@ $Q = @{
   Kind = "What are you adding?"; Name = "Your name"; Page = "Page"; Note = "Note"
   Event = "Event name"; When = "When did it happen?"; Who = "Who was involved?"
   Where = "Where?"; What = "What happened?"
+  NpcName = "NPC name"; Age = "Age"; DOB = "DOB"; Alleg = "Allegiance"
+  Found = "Currently found at"; Look = "Appearance"; Back = "Backstory"
 }
 $eventsDir = Join-Path $Content "World Lore/Events/Player Events"
 $taken = @{}      # note names already used in the vault (vault mode)
@@ -71,10 +74,13 @@ function ConvertTo-SafeText([string]$s) {
 
 # One pass over the text: first mention of each page becomes a link. Capitals must
 # match, whole words only, longest names first ("Pipoltr Warbright" before "Pipoltr").
-$sortedTerms = $terms.Keys | Sort-Object { $_.Length } -Descending
-$termRegex = if ($sortedTerms) {
-  [regex]('(?<![\w])(' + (($sortedTerms | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')(?![\w])')
+function Update-TermRegex {
+  $sorted = $terms.Keys | Sort-Object { $_.Length } -Descending
+  $script:termRegex = if ($sorted) {
+    [regex]('(?<![\w])(' + (($sorted | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')(?![\w])')
+  }
 }
+Update-TermRegex
 function Add-Links([string]$safe, [ref]$linked) {
   if (-not $termRegex) { return $safe }
   $seen = @{}
@@ -122,7 +128,7 @@ tags:
   - player-added
 ---
 > [!quote] Player Submissions
-> Approved player notes and events from the Google Form.
+> Approved player notes, events and NPCs from the Google Form.
 
 Copied here automatically from the sheet's Approved tab. **Don't edit these notes**: the next copy overwrites them. Fix things in the sheet; to keep an event as canon, copy it into Events.
 
@@ -148,6 +154,104 @@ views:
 ``````
 "@, $enc)
 }
+
+# ---------- Player NPCs ----------
+function Get-Cell([string]$s) { return $s.Replace('|', '\|').Replace('\\|', '\|') }
+$npcs = @($rows | Where-Object { $_.($Q.Kind) -like "*NPC*" -and $_.($Q.NpcName) })
+$npcDir = if ($VaultOut) { Join-Path $VaultOut "NPCs" } else { Join-Path $Content "World Lore/NPCs/Player NPCs" }
+$npcFiles = @()
+foreach ($n in $npcs) {
+  # First pass: pick each NPC's page name so they can link to each other.
+  $title = ($n.($Q.NpcName) -replace '[\\/:*?"<>|#^\[\]%]', '').Trim()
+  if (-not $title) { continue }
+  $file = $title; $i = 2
+  while ($pages.ContainsKey($file) -or $taken.ContainsKey($file) -or ($npcFiles | Where-Object File -eq $file)) { $file = "$title ($i)"; $i++ }
+  $npcFiles += [pscustomobject]@{ Row = $n; Title = $title; File = $file }
+  $pages[$file] = Join-Path $npcDir "$file.md"
+  if (-not $terms.ContainsKey($title)) { $terms[$title] = $file }
+}
+if ($npcFiles) {
+  Update-TermRegex
+  New-Item -ItemType Directory -Force $npcDir | Out-Null
+  if (-not $VaultOut) {
+    [IO.File]::WriteAllText((Join-Path $npcDir "Player NPCs.md"), @"
+---
+tags:
+  - player-added
+---
+> [!quote] Player NPCs
+> Characters made by the players, approved by the DM.
+
+## Contents
+
+``````base
+filters:
+  and:
+    - file.inFolder(this.file.folder)
+    - file.path != this.file.path
+views:
+  - type: cards
+    name: Contents
+    order:
+      - file.name
+    sort:
+      - property: file.name
+        direction: ASC
+``````
+"@, $enc)
+  }
+  foreach ($x in $npcFiles) {
+    $n = $x.Row
+    $cell = { param($k) Get-Cell (Add-Links (ConvertTo-SafeText $n.($Q.$k)) $null) }
+    $back = Add-Links (ConvertTo-SafeText $n.($Q.Back)) $null
+    $by = ConvertTo-SafeText $n.($Q.Name); if (-not $by) { $by = "A player" }
+    $body = @"
+---
+title: $(ConvertTo-YamlString $x.Title)
+tags:
+  - npc
+  - status/alive
+  - party/met
+  - player-added
+---
+## Profile
+
+| **Name** | $(ConvertTo-SafeText $x.Title) |
+| --- | --- |
+| **Age** | $(& $cell "Age") |
+| **DOB** | $(& $cell "DOB") |
+| **Allegiance** | $(& $cell "Alleg") |
+| **Currently found at** | $(& $cell "Found") |
+| **Appearance** | $(& $cell "Look") |
+| **Created by** | $by |
+
+## Backstory
+
+$back
+
+## Timeline
+
+``````base
+filters:
+  and:
+    - file.hasTag("event")
+    - file.hasLink(this.file)
+views:
+  - type: table
+    name: Events
+    order:
+      - note.sequence
+      - file.name
+      - note.storyDate
+    sort:
+      - property: note.sequence
+        direction: ASC
+``````
+"@
+    [IO.File]::WriteAllText($pages[$x.File], $body, $enc)
+  }
+}
+"Player NPCs written: $($npcFiles.Count)"
 if ($events) {
   New-Item -ItemType Directory -Force $eventsDir | Out-Null
   $home_ = Join-Path $eventsDir "Player Events.md"
