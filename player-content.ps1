@@ -5,7 +5,7 @@
 #   - Player notes  -> a "Player notes" section at the bottom of the page they're about
 #   - Events        -> pages in World Lore/Events/Player Events (Timeline; in the vault, StoryLine scenes)
 #   - NPCs          -> pages in World Lore/NPCs/Player NPCs, in the NPC layout
-#   - Corrections   -> ignored here; they're requests for the DM to act on
+#   - Discrepancies -> a "Discrepancies" section on the page they're about
 #   - Every page    -> an "Add a player note" link; the Events page an "Add an event" link
 #   - Names of published pages (and their aliases) in player text become links
 #
@@ -32,6 +32,7 @@ $Q = @{
   Where = "Where?"; What = "What happened?"
   NpcName = "NPC name"; Age = "Age"; DOB = "DOB"; Alleg = "Allegiance"
   Found = "Currently found at"; Look = "Appearance"; Back = "Backstory"
+  About = "What is it about?"; Diff = "What seems different?"
 }
 $eventsDir = Join-Path $Content "World Lore/Events/Player Events"
 $taken = @{}      # note names already used in the vault (vault mode)
@@ -302,76 +303,110 @@ views:
 ``````
 "@, $enc) }
 
-  $used = @{}
+  # Group by name: a later event with the same name updates it.
+  $byEvent = [ordered]@{}
   foreach ($e in $events) {
     $title = ($e.($Q.Event) -replace '[\\/:*?"<>|#^\[\]%]', '').Trim()
     if (-not $title) { continue }
-    $file = $title; $n = 2
-    while ($used.ContainsKey($file) -or $pages.ContainsKey($file) -or $taken.ContainsKey($file)) { $file = "$title ($n)"; $n++ }
-    $used[$file] = $true
-
+    $key = $title.ToLowerInvariant()
+    if (-not $byEvent.Contains($key)) {
+      $file = $title; $n = 2
+      while ($pages.ContainsKey($file) -or $taken.ContainsKey($file)) { $file = "$title ($n)"; $n++ }
+      $byEvent[$key] = [pscustomobject]@{ Title = $title; File = $file; Rows = New-Object System.Collections.ArrayList }
+      $pages[$file] = Join-Path $eventsDir "$file.md"
+      if (-not $terms.ContainsKey($title)) { $terms[$title] = $file }
+    }
+    [void]$byEvent[$key].Rows.Add($e)
+  }
+  Update-TermRegex
+  foreach ($x in $byEvent.Values) {
+    # Fields: the newest filled-in answer wins. "What happened": additions go underneath.
+    $f = @{}
+    foreach ($r in $x.Rows) { foreach ($k in "When", "Who", "Where") { if ("$($r.($Q.$k))".Trim()) { $f[$k] = $r.($Q.$k) } } }
     $people = @()
-    $who  = Add-Links (ConvertTo-SafeText $e.($Q.Who)) ([ref]$people)
-    $where = Add-Links (ConvertTo-SafeText $e.($Q.Where)) $null
-    $what = Add-Links (ConvertTo-SafeText $e.($Q.What)) $null
-    $by   = ConvertTo-SafeText $e.($Q.Name)
+    $who   = Add-Links (ConvertTo-SafeText $f["Who"]) ([ref]$people)
+    $where = Add-Links (ConvertTo-SafeText $f["Where"]) $null
+    $parts = @()
+    foreach ($r in $x.Rows) {
+      $txt = Add-Links (ConvertTo-SafeText $r.($Q.What)) $null
+      if (-not $txt) { continue }
+      $wn = ConvertTo-SafeText $r.($Q.Name); if (-not $wn) { $wn = "A player" }
+      $parts += if (-not $parts) { $txt } else { "*Added by ${wn}:* $txt" }
+    }
+    $what = $parts -join "`n`n"
+    $names = @($x.Rows | ForEach-Object { ConvertTo-SafeText $_.($Q.Name) } | Where-Object { $_ } | Select-Object -Unique)
+    $by = if ($names) { $names -join ", " } else { "A player" }
     $chars = if ($people) { "`n" + (($people | Select-Object -Unique | ForEach-Object { "  - " + (ConvertTo-YamlString "[[$_]]") }) -join "`n") } else { " []" }
 
     $body = @"
 ---
-title: $(ConvertTo-YamlString $title)
+title: $(ConvertTo-YamlString $x.Title)
 tags:
   - event
   - timing/history
   - known
   - player-added
 type: scene
-storyDate: $(ConvertTo-YamlString $e.($Q.When))
+storyDate: $(ConvertTo-YamlString $f["When"])
 characters:$chars
 ---
-| **When** | $(ConvertTo-SafeText $e.($Q.When)) |
+| **When** | $(Get-Cell (ConvertTo-SafeText $f["When"])) |
 | --- | --- |
-| **Who** | $($who.Replace('|', '\|').Replace('\\|', '\|')) |
-| **Where** | $($where.Replace('|', '\|').Replace('\\|', '\|')) |
+| **Who** | $(Get-Cell $who) |
+| **Where** | $(Get-Cell $where) |
 | **Added by** | $by |
 
 ## What happened
 
 $what
 "@
-    [IO.File]::WriteAllText((Join-Path $eventsDir "$file.md"), $body, $enc)
+    [IO.File]::WriteAllText($pages[$x.File], $body, $enc)
   }
-  "Player events written: $($used.Count)"
+  "Player events written: $($byEvent.Count)"
 }
 
-# ---------- Player notes ----------
-$notes = @($rows | Where-Object { $_.($Q.Kind) -like "*note*" -and $_.($Q.Note) })
+# ---------- Player notes and discrepancies ----------
+# Both are tied to a page by name (or alias). Discrepancies: "a player thinks this
+# is different"; unapproved ones stay private in the sheet.
+function Resolve-Page([string]$want) {
+  $want = $want.Trim()
+  $hit = $terms.Keys | Where-Object { $_ -ieq $want } | Select-Object -First 1
+  if ($hit) { return $terms[$hit] }
+  return $null
+}
 $byPage = @{}
-foreach ($r in $notes) {
-  $want = "$($r.($Q.Page))".Trim()
-  $target = $terms.Keys | Where-Object { $_ -ieq $want } | Select-Object -First 1
-  if (-not $target) { Write-Warning "Note for unknown page '$want' skipped"; continue }
-  $page = $terms[$target]
-  if (-not $byPage[$page]) { $byPage[$page] = @() }
-  $byPage[$page] += $r
+foreach ($r in $rows) {
+  $kind = "$($r.($Q.Kind))"
+  if ($kind -like "*note*" -and $r.($Q.Note)) { $type = "note"; $want = $r.($Q.Page); $text = $r.($Q.Note) }
+  elseif ($kind -like "*iscrepanc*" -and $r.($Q.Diff)) { $type = "discrepancy"; $want = $r.($Q.About); $text = $r.($Q.Diff) }
+  else { continue }
+  $page = Resolve-Page "$want"
+  if (-not $page) { Write-Warning "$type for unknown page '$want' skipped"; continue }
+  if (-not $byPage[$page]) { $byPage[$page] = @{ note = @(); discrepancy = @() } }
+  $byPage[$page][$type] += [pscustomobject]@{ By = $r.($Q.Name); Text = $text }
+}
+function Format-Items($items, [string]$callout) {
+  $s = ""
+  foreach ($i in $items) {
+    $by = ConvertTo-SafeText $i.By; if (-not $by) { $by = "A player" }
+    $text = Add-Links (ConvertTo-SafeText $i.Text) $null
+    $s += "`n> [!$callout] $by`n" + (($text -split "\r?\n" | ForEach-Object { "> $_" }) -join "`n") + "`n"
+  }
+  return $s
 }
 foreach ($page in $byPage.Keys) {
-  $block = "## Player notes`n"
-  foreach ($r in $byPage[$page]) {
-    $by = ConvertTo-SafeText $r.($Q.Name); if (-not $by) { $by = "A player" }
-    $text = Add-Links (ConvertTo-SafeText $r.($Q.Note)) $null
-    $block += "`n> [!player-note] $by`n" + (($text -split "\r?\n" | ForEach-Object { "> $_" }) -join "`n") + "`n"
-  }
+  $block = ""
+  if ($byPage[$page].note) { $block += "## Player notes`n" + (Format-Items $byPage[$page].note "player-note") + "`n" }
+  if ($byPage[$page].discrepancy) { $block += "## Discrepancies`n" + (Format-Items $byPage[$page].discrepancy "discrepancy") }
   if ($VaultOut) {
     $dir = Join-Path $VaultOut "Notes"
     New-Item -ItemType Directory -Force $dir | Out-Null
-    $block = "---`ntags:`n  - player-notes`n---`nPlayer notes about [[$page]].`n`n" + $block.Replace("## Player notes`n", "")
+    $block = "---`ntags:`n  - player-notes`n---`nPlayer notes and discrepancies about [[$page]].`n`n" + $block
     [IO.File]::WriteAllText((Join-Path $dir "$page (player notes).md"), $block, $enc)
   } else {
     Add-ToPage $pages[$page] $block
   }
-}
-"Pages with player notes: $($byPage.Count)"
+}"Pages with player notes: $($byPage.Count)"
 if ($VaultOut) { return }
 
 # ---------- Story timeline page (the website's take on StoryLine) ----------
@@ -416,7 +451,11 @@ if ($pages["Events"]) { Add-ToPage $pages["Events"] "**[[Story Timeline|Story ti
 # ---------- "Add a player note" / "Add an event" links ----------
 foreach ($page in $pages.Keys) {
   $link = Get-FormLink $cfg.noteFormUrl $page
-  if ($link) { Add-ToPage $pages[$page] "[+ Add a player note]($link)" }
+  $links = @()
+  if ($link) { $links += "[+ Add a player note]($link)" }
+  $dlink = Get-FormLink $cfg.discrepancyFormUrl $page
+  if ($dlink) { $links += "[! Report a discrepancy]($dlink)" }
+  if ($links) { Add-ToPage $pages[$page] ($links -join " ") }
 }
 $eventLink = Get-FormLink $cfg.eventFormUrl ""
 if ($eventLink) {

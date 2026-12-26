@@ -284,3 +284,21 @@ article.story-timeline {
     }
   }
 }
+
+// Discrepancies: a player thinks something on the page is different.
+.callout[data-callout="discrepancy"] {
+  --callout-color: 214, 160, 60;
+  --color: #d6a03c;
+  border: 1px dashed #d6a03c88;
+  border-radius: var(--lp-radius);
+  background: var(--lp-surface);
+  .callout-icon {
+    display: none;
+  }
+  .callout-title {
+    font-family: var(--lp-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
