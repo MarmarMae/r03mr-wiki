@@ -16,7 +16,7 @@ param(
   [string]$Csv,                                   # overrides csvUrl (a file path or URL)
   [string]$Content = (Join-Path $PSScriptRoot "content"),
   # Vault mode: write the submissions as notes into this vault folder (which the
-  # script owns and rewrites each run) instead of changing the website's pages.
+  # script rewrites each run, except folder home pages) instead of changing the website's pages.
   [string]$VaultOut,
   [string]$VaultRoot                              # the vault, to avoid name clashes
 )
@@ -124,9 +124,15 @@ if ($Csv) {
 # ---------- Player events ----------
 $events = @($rows | Where-Object { $_.($Q.Kind) -like "Event*" -and $_.($Q.Event) })
 if ($VaultOut) {
-  if (Test-Path $VaultOut) { Remove-Item $VaultOut -Recurse -Force }
+  # Clear old submissions, but keep folder home pages (a note named after its own
+  # folder, like Events/Events.md): those belong to the DM.
   New-Item -ItemType Directory -Force $VaultOut | Out-Null
-  [IO.File]::WriteAllText((Join-Path $VaultOut "Player Submissions.md"), @"
+  Get-ChildItem $VaultOut -Recurse -File -Filter *.md |
+    Where-Object { $_.BaseName -ne $_.Directory.Name } | Remove-Item -Force
+  # A submission can never take a home page's name.
+  foreach ($n in "Player Submissions", "Events", "Notes", "NPCs") { $taken[$n] = $true }
+  $homePage = Join-Path $VaultOut "Player Submissions.md"
+  if (-not (Test-Path $homePage)) { [IO.File]::WriteAllText($homePage, @"
 ---
 tags:
   - player-added
@@ -156,7 +162,7 @@ views:
       - property: file.name
         direction: ASC
 ``````
-"@, $enc)
+"@, $enc) }
 }
 
 # ---------- Player NPCs ----------
