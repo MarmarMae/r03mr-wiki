@@ -56,6 +56,4 @@ Employment at NeoTitania is highly sought after due to its exclusive employee be
 
 Positions at the Biosculpting firm [[Malliol]] are just as sought after. Standing at the intersection of health and lifestyle, [[Malliol]] performs thousands of medical interventions across Khamsa every day. From [[Alleviation]] to [[Augmentation]] and [[Cleaving]], NeoTitania labs pioneers and performs the very procedures that keep the city healthy and safe.
 
-[[Pharmacia]] 
-
-[[Malliol]]
+The true lifeblood of Khamsa comes from [[Pharmacia]]. In the wake of the [[World Lore/Esoterica/Contamination/Contamination|Contamination]], the world's carrying capacity was reduced to almost nothing, and Adhara Warbright cut her teeth
