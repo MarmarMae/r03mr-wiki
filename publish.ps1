@@ -55,14 +55,32 @@ function Publish-Note($source, $dest) {
 # Notes with these tags never go on the website (the Event template's
 # "players don't know yet" and "plot to come" tags).
 $privateTags = @("secret", "timing/planned")
-function Test-Private($source) {
+function Get-Tags($source) {
   $text = [IO.File]::ReadAllText($source)
   $fm = [regex]::Match($text, '\A---\r?\n([\s\S]*?)\r?\n---')
-  if (-not $fm.Success) { return $false }
+  if (-not $fm.Success) { return }
   $tags = [regex]::Match($fm.Groups[1].Value, '(?ms)^tags:[ \t]*(.*?)(?=^\S|\z)')
-  if (-not $tags.Success) { return $false }
-  $listed = [regex]::Matches($tags.Groups[1].Value, '[\w/-]+') | ForEach-Object { $_.Value }
-  return [bool]($listed | Where-Object { $privateTags -contains $_ })
+  [regex]::Matches($tags.Groups[1].Value, '[\w/-]+') | ForEach-Object { $_.Value }
+}
+function Test-Private($source) {
+  return [bool](Get-Tags $source | Where-Object { $privateTags -contains $_ })
+}
+
+# Events live in StoryLine's Scenes folder and appear on the site under World Lore/Events.
+# Only scenes tagged "event" are published, and only with these properties: StoryLine
+# adds planning fields (notes, conflict, word counts...) that aren't for players.
+$scenes     = Join-Path $vault "StoryLine/R03MR/Scenes"
+$sceneProps = @("title", "aliases", "tags", "type", "storyDate", "sequence", "characters", "cssclasses")
+function Remove-SceneProps($path) {
+  $text = [IO.File]::ReadAllText($path)
+  $fm = [regex]::Match($text, '\A---\r?\n([\s\S]*?)\r?\n---')
+  if (-not $fm.Success) { return }
+  $keep = $false
+  $lines = foreach ($line in ($fm.Groups[1].Value -split "\r?\n")) {
+    if ($line -match '^([^\s#:-][^:]*):') { $keep = $sceneProps -ccontains $Matches[1] }
+    if ($keep) { $line }
+  }
+  [IO.File]::WriteAllText($path, "---`n" + ($lines -join "`n") + "`n---" + $text.Substring($fm.Length), $enc)
 }
 
 $count = 0; $skipped = 0
@@ -70,6 +88,16 @@ foreach ($folder in $folders) {
   Get-ChildItem (Join-Path $vault $folder) -Recurse -File -Filter *.md | ForEach-Object {
     if (Test-Private $_.FullName) { $skipped++; return }
     Publish-Note $_.FullName (Join-Path $content $_.FullName.Substring($vault.Length + 1))
+    $count++
+  }
+}
+if (Test-Path $scenes) {
+  Get-ChildItem $scenes -Recurse -File -Filter *.md | ForEach-Object {
+    if ((Get-Tags $_.FullName) -notcontains "event" -or (Test-Private $_.FullName)) { $skipped++; return }
+    $dest = Join-Path $content "World Lore/Events/$($_.Name)"
+    if (Test-Path $dest) { Write-Warning "Two events are named '$($_.BaseName)'; only the first is published."; return }
+    Publish-Note $_.FullName $dest
+    Remove-SceneProps $dest
     $count++
   }
 }
