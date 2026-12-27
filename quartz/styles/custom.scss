@@ -232,6 +232,11 @@ a.external[href*="docs.google.com/forms"] {
   }
 }
 
+// The Events page's only properties are the timeline's own settings.
+.center:has(article.story-timeline) .note-properties {
+  display: none;
+}
+
 // Story timeline: events as cards on a vertical line.
 article.story-timeline {
   .callout[data-callout="story"],
