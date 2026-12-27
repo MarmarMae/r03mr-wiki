@@ -59,8 +59,3 @@ Positions at the Biosculpting firm [[Malliol]] are just as sought after. Standin
 [[Pharmacia]] 
 
 [[Malliol]]
-
-R03MR healers and healthcare have the revoke healing talent from the life sphere with an infinite duration
-It's illegal to own most animals
-Animal control takes things off the streets and uses their bodies for meat
-Voluntary amputation: two eyes was a lot for my body to handle, but thankfully NeoTitania labs helped me take care of it- the body cannot sustain its natural organs anymore (the food does not have enough nutrients to do so)
