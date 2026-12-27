@@ -106,6 +106,23 @@ foreach ($file in $extra) { Copy-Item (Join-Path $vault $file) (Join-Path $conte
 # The site's front page is the vault note "Wiki Home", edited in Obsidian.
 Publish-Note (Join-Path $vault $home_) (Join-Path $content "index.md")
 
+# Pictures: copy only the ones shown in published text (DM-only sections are already gone).
+$pictures = @{}
+Get-ChildItem $vault -Recurse -File | Where-Object { $_.Extension -match '^\.(png|jpe?g|webp|gif|svg|avif)$' } |
+  ForEach-Object { $pictures[$_.FullName.Substring($vault.Length + 1).Replace('\', '/')] = $_.FullName }
+$shown = Get-ChildItem $content -Recurse -File -Filter *.md | ForEach-Object {
+  $t = [IO.File]::ReadAllText($_.FullName)
+  [regex]::Matches($t, '!\[\[([^\]|#]+)') | ForEach-Object { $_.Groups[1].Value.Trim() }
+  [regex]::Matches($t, '!\[[^\]]*\]\(<?([^)>]+)>?\)') | ForEach-Object { [uri]::UnescapeDataString($_.Groups[1].Value.Trim()) }
+} | Select-Object -Unique
+foreach ($link in $shown) {
+  $rel = $pictures.Keys | Where-Object { $_ -eq $link -or $_.EndsWith("/$link", [StringComparison]::OrdinalIgnoreCase) } | Sort-Object Length | Select-Object -First 1
+  if (-not $rel) { continue }
+  $dest = Join-Path $content $rel
+  New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+  Copy-Item -LiteralPath $pictures[$rel] $dest
+}
+
 # Last safety check: nothing DM-only may be left in what gets published.
 $leak = Get-ChildItem $content -Recurse -File -Filter *.md | Select-String -Pattern '%%|DM only' -List
 if ($leak) { throw "DM-only text left in: " + ($leak.Path -join ", ") }

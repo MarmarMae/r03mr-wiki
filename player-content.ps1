@@ -428,43 +428,94 @@ foreach ($page in $byPage.Keys) {
 if ($VaultOut) { return }
 
 # ---------- Story timeline page (the website's take on StoryLine) ----------
-# Every published event, yours and the players', in sequence order as cards.
-$sep = " " + [char]0x00B7 + " "
+# Every published event, yours and the players', as cards: year, title, picture,
+# opening lines, people, and plotlines (any extra tags) as coloured labels.
 $hidden = @("event", "timing/history", "known", "player-added")
-$story = foreach ($f in Get-ChildItem (Join-Path $Content "World Lore/Events") -Recurse -File -Filter *.md -ErrorAction SilentlyContinue) {
-  $text = [IO.File]::ReadAllText($f.FullName)
-  $fm = [regex]::Match($text, '\A---\r?\n([\s\S]*?)\r?\n---')
+$bigGap = 100      # years between two events before the page points it out
+
+# The opening lines of an event, cut to length without breaking a link.
+function Get-Excerpt([string]$body, [int]$max) {
+  $t = ([regex]::Match($body, '(?m)^\|\s*\*\*Description\*\*\s*\|\s*(.*?)\s*\|\s*$').Groups[1].Value).Trim()
+  if (-not $t) {
+    $t = [regex]::Replace($body, '<!--[\s\S]*?-->|(?ms)^```.*?^```[ \t]*$', '')
+    $what = [regex]::Match($t, '(?ms)^## What happened[ \t]*\n(.*?)(?=^#|\z)').Groups[1].Value
+    if ($what.Trim()) { $t = $what }
+    # Headings, tables, quotes and pictures aren't opening lines.
+    $t = [regex]::Replace($t, '!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)', '')
+    $t = [regex]::Replace($t, '(?m)^[ \t]*(#{1,6}[ \t]|\||>|---).*$', '')
+    $t = ([regex]::Split($t.Trim(), '\n[ \t]*\n'))[0]
+  }
+  $t = [regex]::Replace($t.Replace('\|', '|'), '\s+', ' ').Trim()
+  $out = ""; $len = 0
+  foreach ($m in [regex]::Matches($t, '\[\[[^\]]*\]\]|\[[^\]]*\]\([^)]*\)|[^\s\[]+|\s+|\[')) {
+    $shown = $m.Value -replace '^\[\[(?:[^\]|]*\|)?([^\]]*)\]\]$', '$1' -replace '^\[([^\]]*)\]\(.*\)$', '$1'
+    if ($len + $shown.Length -gt $max) { return ($out.TrimEnd(" ,;:-") -replace '\*', '') + [char]0x2026 }
+    $out += $m.Value; $len += $shown.Length
+  }
+  return $out
+}
+
+$story = @(foreach ($f in Get-ChildItem (Join-Path $Content "World Lore/Events") -Recurse -File -Filter *.md -ErrorAction SilentlyContinue) {
+  $text = [IO.File]::ReadAllText($f.FullName).Replace("`r`n", "`n")
+  $fm = [regex]::Match($text, '\A---\n([\s\S]*?)\n---')
   if (-not $fm.Success) { continue }
   $y = $fm.Groups[1].Value
-  $tags = [regex]::Matches(([regex]::Match($y, '(?ms)^tags:[ \t]*(.*?)(?=^\S|\z)').Groups[1].Value), '(?m)^\s*-\s*([\w/-]+)') | ForEach-Object { $_.Groups[1].Value }
+  $tags = [regex]::Matches(([regex]::Match($y, '(?ms)^tags:[ \t]*(.*?)(?=^\S|\z)').Groups[1].Value), '(?m)^\s*-\s*["'']?([\w/-]+)') | ForEach-Object { $_.Groups[1].Value }
   if ($tags -notcontains "event") { continue }
   $field = { param($k) ([regex]::Match($y, "(?m)^${k}:[ \t]*['""]?(.*?)['""]?[ \t]*$").Groups[1].Value).Trim() }
-  $seq = & $field "sequence"
+  $seq = & $field "sequence"; $when = & $field "storyDate"
   $people = [regex]::Matches(([regex]::Match($y, '(?ms)^characters:[ \t]*(.*?)(?=^\S|\z)').Groups[1].Value), '\[\[([^\]|]+)') | ForEach-Object { $_.Groups[1].Value }
-  $desc = ([regex]::Match($text, '(?m)^\|\s*\*\*Description\*\*\s*\|\s*(.*?)\s*\|\s*$').Groups[1].Value).Trim()
-  if (-not $desc) { $desc = ([regex]::Match($text, '(?ms)^## What happened\s*\n+(.+?)(\n\n|\z)').Groups[1].Value).Trim() }
-  if ($desc.Length -gt 220) { $desc = $desc.Substring(0, 217).TrimEnd() + [char]0x2026 }
+  # The event itself, without the comments players added below it.
+  $body = ([regex]::Split($text.Substring($fm.Length), '(?m)^## (?:Player notes|Discrepancies)[ \t]*$'))[0]
+  $years = [regex]::Matches($when, '(?<!\d)\d{3,5}(?!\d)')
   [pscustomobject]@{
-    Name = $f.BaseName; Seq = $seq; SeqNum = $(if ($seq -match '^\d+(\.\d+)?$') { [double]$seq } else { [double]::MaxValue })
-    When = & $field "storyDate"; People = @($people | Select-Object -Unique); Desc = $desc
-    Player = $tags -contains "player-added"; Lines = @($tags | Where-Object { $hidden -notcontains $_ })
+    Name = $f.BaseName; When = $when; Year = $(if ($years.Count) { [int]$years[0].Value } else { $null })
+    Seq = $(if ($seq -match '^\d+(\.\d+)?$') { [double]$seq } else { $null })
+    People = @($people | Select-Object -Unique); Desc = Get-Excerpt $body 260
+    Image = [regex]::Match($body, '(?i)!\[\[([^\]|#]+\.(?:png|jpe?g|webp|gif|svg|avif))').Groups[1].Value
+    Player = $tags -contains "player-added"
+    Lines = @($tags | Where-Object { $hidden -notcontains $_ } | Select-Object -Unique)
   }
+})
+# Numbered events go in sequence order. The rest are slotted in by year, or go last without one.
+$ordered = New-Object Collections.ArrayList
+foreach ($e in ($story | Where-Object { $null -ne $_.Seq } | Sort-Object Seq, Name)) { [void]$ordered.Add($e) }
+foreach ($e in ($story | Where-Object { $null -eq $_.Seq } | Sort-Object @{ e = { if ($null -ne $_.Year) { $_.Year } else { [int]::MaxValue } } }, When, Name)) {
+  $at = $ordered.Count
+  if ($null -ne $e.Year) {
+    while ($at -gt 0 -and ($null -eq $ordered[$at - 1].Year -or $ordered[$at - 1].Year -gt $e.Year)) { $at-- }
+  }
+  $ordered.Insert($at, $e)
 }
+# Each plotline keeps one colour across the page.
+$plot = @{}; $plotOrder = @()
+foreach ($e in $ordered) { foreach ($l in $e.Lines) { if (-not $plot.ContainsKey($l)) { $plot[$l] = $plot.Count % 8 + 1; $plotOrder += $l } } }
+function Format-Plotlines($lines) { ($lines | ForEach-Object { "<span class=`"plotline plotline-$($plot[$_])`">#$_</span>" }) -join ' ' }
+
 $storyPage = "---`ntitle: Story Timeline`ncssclasses:`n  - story-timeline`n---`n"
-$storyPage += "Every event in the order it happened. Events added by players are marked.`n"
-if (-not $story) { $storyPage += "`n*No events yet.*`n" }
-foreach ($e in ($story | Sort-Object SeqNum, When, Name)) {
-  $label = @(); if ($e.Seq) { $label += "#$($e.Seq)" }; if ($e.When) { $label += $e.When }; if ($e.Player) { $label += "player-added" }
-  $storyPage += "`n> [!story] $(if ($label) { $label -join $sep } else { 'Undated' })`n> ### [[$($e.Name)]]`n"
-  if ($e.Desc) { $storyPage += "> $($e.Desc)`n" }
+$storyPage += "Every event in the order it happened.`n"
+if ($plotOrder) { $storyPage += "`n**Plotlines:** $(Format-Plotlines $plotOrder)`n" }
+if (-not $ordered.Count) { $storyPage += "`n*No events yet.*`n" }
+$last = $null
+foreach ($e in $ordered) {
+  if ($null -ne $last -and $null -ne $e.Year -and $e.Year - $last -ge $bigGap) {
+    $storyPage += "`n> [!story-gap] $($e.Year - $last) years later`n"
+  }
+  if ($null -ne $e.Year) { $last = $e.Year }
+  $title = if ($null -ne $e.Year) { "$($e.Year)" } elseif ($e.When) { ConvertTo-SafeText $e.When } else { "Undated" }
+  if ($null -ne $e.Year -and $e.When -ne $title) { $title += " *$(ConvertTo-SafeText $e.When)*" }
+  if ($e.Player) { $title += " **added by a player**" }
+  $storyPage += "`n> [!story] $title`n> ### [[$($e.Name)]]`n"
+  if ($e.Image) { $storyPage += ">`n> ![[$($e.Image)|$($e.Name)]]`n" }
+  if ($e.Desc) { $storyPage += ">`n> $($e.Desc)`n" }
   if ($e.People) { $storyPage += ">`n> **People:** $(($e.People | ForEach-Object { "[[$_]]" }) -join ', ')`n" }
-  if ($e.Lines) { $storyPage += ">`n> $(($e.Lines | ForEach-Object { "#$_" }) -join ' ')`n" }
+  if ($e.Lines) { $storyPage += ">`n> $(Format-Plotlines $e.Lines)`n" }
 }
 New-Item -ItemType Directory -Force (Join-Path $Content "World Lore/Events") | Out-Null
 $storyFile = Join-Path $Content "World Lore/Events/Story Timeline.md"
 [IO.File]::WriteAllText($storyFile, $storyPage, $enc)
 if ($pages["Events"]) { Add-ToPage $pages["Events"] "**[[Story Timeline|Story timeline]]**: every event in order, as cards." }
-"Story timeline events: $(@($story).Count)"
+"Story timeline events: $($ordered.Count)"
 
 # ---------- "Add a player note" / "Add an event" links ----------
 foreach ($page in $pages.Keys) {
