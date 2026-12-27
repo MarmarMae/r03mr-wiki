@@ -492,8 +492,7 @@ $plot = @{}; $plotOrder = @()
 foreach ($e in $ordered) { foreach ($l in $e.Lines) { if (-not $plot.ContainsKey($l)) { $plot[$l] = $plot.Count % 8 + 1; $plotOrder += $l } } }
 function Format-Plotlines($lines) { ($lines | ForEach-Object { "<span class=`"plotline plotline-$($plot[$_])`">#$_</span>" }) -join ' ' }
 
-$storyPage = "---`ntitle: Story Timeline`ncssclasses:`n  - story-timeline`n---`n"
-$storyPage += "Every event in the order it happened.`n"
+$storyPage = "Every event in the order it happened.`n"
 if ($plotOrder) { $storyPage += "`n**Plotlines:** $(Format-Plotlines $plotOrder)`n" }
 if (-not $ordered.Count) { $storyPage += "`n*No events yet.*`n" }
 $last = $null
@@ -512,9 +511,32 @@ foreach ($e in $ordered) {
   if ($e.Lines) { $storyPage += ">`n> $(Format-Plotlines $e.Lines)`n" }
 }
 New-Item -ItemType Directory -Force (Join-Path $Content "World Lore/Events") | Out-Null
-$storyFile = Join-Path $Content "World Lore/Events/Story Timeline.md"
-[IO.File]::WriteAllText($storyFile, $storyPage, $enc)
-if ($pages["Events"]) { Add-ToPage $pages["Events"] "**[[Story Timeline|Story timeline]]**: every event in order, as cards." }
+# The Events page opens with the timeline, in place of the Timeline table it shows in
+# Obsidian. The old Story Timeline address redirects there.
+# Adds a value to a list property, keeping what's already there.
+function Add-Prop([string]$yaml, [string]$key, [string]$value) {
+  $m = [regex]::Match($yaml, "(?m)^$($key):[ \t]*(.*)\n([ \t]*)(- )?")
+  if (-not $m.Success) { return $yaml + "$($key):`n  - $value`n" }
+  $old = $m.Groups[1].Value.Trim().Trim('[', ']')
+  $indent = if ($m.Groups[3].Success) { $m.Groups[2].Value } else { "  " }
+  $items = "$($key):`n$indent- $value`n"
+  foreach ($o in ($old -split ',')) { if ($o.Trim()) { $items += "$indent- $($o.Trim())`n" } }
+  $end = $yaml.IndexOf("`n", $m.Index) + 1
+  return $yaml.Substring(0, $m.Index) + $items + $yaml.Substring($end)
+}
+$alias = "World Lore/Events/Story Timeline"
+if ($pages["Events"]) {
+  $text = [IO.File]::ReadAllText($pages["Events"]).Replace("`r`n", "`n")
+  $fm = [regex]::Match($text, '\A---\n([\s\S]*?)\n?---\n')
+  $own = Add-Prop (Add-Prop ($fm.Groups[1].Value.TrimEnd() + "`n") "cssclasses" "story-timeline") "aliases" $alias
+  $body = $text.Substring($fm.Length)
+  $table = [regex]::Match($body, '(?m)^!\[\[Timeline\.base[^\]]*\]\][ \t]*$')
+  $body = if ($table.Success) { $body.Substring(0, $table.Index) + $storyPage + $body.Substring($table.Index + $table.Length) }
+          else { $storyPage + "`n" + $body }
+  [IO.File]::WriteAllText($pages["Events"], "---`n" + $own.TrimStart() + "---`n" + $body, $enc)
+} else {
+  [IO.File]::WriteAllText((Join-Path $Content "World Lore/Events/Events.md"), "---`n$(Add-Prop (Add-Prop '' 'cssclasses' 'story-timeline') 'aliases' $alias)---`n$storyPage", $enc)
+}
 "Story timeline events: $($ordered.Count)"
 
 # ---------- "Add a player note" / "Add an event" links ----------
