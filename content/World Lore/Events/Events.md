@@ -17,7 +17,9 @@ properties:
     displayName: Folder
 filters:
   and:
-    - file.inFolder(this.file.folder)
+    - or:
+        - file.inFolder(this.file.folder)
+        - file.inFolder("StoryLine/R03MR/Scenes")
     - file.path != this.file.path
 views:
   - type: cards
@@ -25,6 +27,7 @@ views:
     filters:
       or:
         - file.folder == this.file.folder
+        - file.inFolder("StoryLine/R03MR/Scenes")
         - 'file.folder == this.file.folder + "/" + file.name'
     order:
       - file.name
