@@ -54,7 +54,7 @@ The beloved enterprise of [[Adhara Warbright]], NeoTitania Labs is the largest c
 
 Employment at NeoTitania is highly sought after due to its exclusive employee benefit packages, and the prestige that comes from working for such a vital company. Every food you can find on the shelf comes from [[The Garden]], NeoTitania's ultra-secure plantation, one of the few places in Khamsa where plants can freely grow. 
 
-Positions at the Biosculpting firm *think of name* are just as sought after. Standing at the intersection of health and lifestyle, the *think of name* performs thousands of medical interventions across Khamsa every day. From [[Alleviation]] to [[Augmentation]] and [[Cleaving]], NeoTitania labs pioneers and performs the very procedures that keep the city healthy and safe.
+Positions at the Biosculpting firm [[Malliol]] are just as sought after. Standing at the intersection of health and lifestyle, [[Malliol]] performs thousands of medical interventions across Khamsa every day. From [[Alleviation]] to [[Augmentation]] and [[Cleaving]], NeoTitania labs pioneers and performs the very procedures that keep the city healthy and safe.
 
 [[Pharmacia]] 
 
