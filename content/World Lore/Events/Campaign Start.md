@@ -9,11 +9,12 @@ storyDate: 8/8/3001
 characters:
   - "[[Maize]]"
   - "[[Erland]]"
+  - "[[Gene]]"
 ---
 | **When**     | 8/8/3001              |
 | ------------ | --------------------- |
 | **Who**      | [[Maize]], [[Erland]] |
-| **Where**    | [[The Garden]]        |
+| **Where**    | [[Prison]]        |
 | **Added by** |                       |
 
 ## What happened

@@ -10,4 +10,4 @@ storyDate: "2287"
 characters:
   - "[[The Mayor|Mayor]]"
 ---
-This is done to keep out the [[World Lore/Esoterica/Contamination/Contamination|Contamination]]. It's a slow going.
+They are trying to keep out the [[World Lore/Esoterica/Contamination/Contamination|Contamination]]. It's a slow going.

@@ -42,5 +42,5 @@ views:
       - property: file.name
         direction: ASC
 ```
-[[Rapeto Warbright]]
+[[Caph Warbright]]
 [[Subsidiary 1]]
