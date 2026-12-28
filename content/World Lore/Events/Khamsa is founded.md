@@ -5,7 +5,7 @@ tags:
   - known
 type: scene
 title: Khamsa is founded
-sequence: 30
+sequence: 4
 storyDate: "2261"
 characters:
   - "[[The Mayor|Mayor]]"

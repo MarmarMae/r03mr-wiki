@@ -5,7 +5,7 @@ tags:
   - known
 type: scene
 title: The Walls of Khamsa begin to rise
-sequence: 40
+sequence: 5
 storyDate: "2287"
 characters:
   - "[[The Mayor|Mayor]]"

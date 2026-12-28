@@ -26,9 +26,9 @@ views:
     name: Contents
     filters:
       or:
+        - 'file.folder == this.file.folder + "/" + file.name'
         - file.folder == this.file.folder
         - file.inFolder("StoryLine/R03MR/Scenes")
-        - 'file.folder == this.file.folder + "/" + file.name'
     order:
       - file.name
       - file.folder

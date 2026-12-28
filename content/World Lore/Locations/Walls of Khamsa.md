@@ -4,3 +4,4 @@ aliases:
   - Walls
 tags:
 ---
+Made of solid [[Mirror Sand]].

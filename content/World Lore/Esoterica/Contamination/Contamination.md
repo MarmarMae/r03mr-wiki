@@ -23,8 +23,8 @@ views:
     name: Contents
     filters:
       or:
-        - file.folder == this.file.folder
         - 'file.folder == this.file.folder + "/" + file.name'
+        - file.folder == this.file.folder
     order:
       - file.name
       - file.folder

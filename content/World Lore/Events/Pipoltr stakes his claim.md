@@ -4,8 +4,8 @@ tags:
   - timing/history
   - known
 type: scene
-title: Pipoltr stakes his claim
-sequence: 50
+title: Pipoltr claims the Mirror Sand, kicking off the first war of the new world
+sequence: 6
 storyDate: "2293"
 characters:
   - "[[Pipoltr Warbright]]"
