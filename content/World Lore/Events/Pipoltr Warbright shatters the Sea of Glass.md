@@ -1,7 +1,7 @@
 ---
 type: scene
 title: Pipoltr Warbright shatters the Sea of Glass
-sequence: 2
+sequence: 1
 characters:
   - "[[Pipoltr Warbright]]"
 tags:

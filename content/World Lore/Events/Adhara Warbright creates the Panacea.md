@@ -5,7 +5,7 @@ tags:
   - known
 type: scene
 title: Adhara Warbright creates the Panacea
-sequence: 1
+sequence: 2
 storyDate: 2253~
 characters:
   - "[[Adhara Warbright|Adhara]]"
