@@ -537,6 +537,11 @@ if ($pages["Events"]) {
 } else {
   [IO.File]::WriteAllText((Join-Path $Content "World Lore/Events/Events.md"), "---`n$(Add-Prop (Add-Prop '' 'cssclasses' 'story-timeline') 'aliases' $alias)---`n$storyPage", $enc)
 }
+# The sidebar's "Timeline" link opens the same timeline, in place of the plain
+# table from the vault's Timeline.base. The table's old address redirects there.
+$timelineBase = Join-Path $Content "Timeline.base"
+if (Test-Path $timelineBase) { Remove-Item $timelineBase }
+[IO.File]::WriteAllText((Join-Path $Content "Timeline.md"), "---`ntitle: Timeline`ncssclasses:`n  - story-timeline`naliases:`n  - timeline.base`n---`n$storyPage", $enc)
 "Story timeline events: $($ordered.Count)"
 
 # ---------- "Add a player note" / "Add an event" links ----------
