@@ -5,7 +5,7 @@ tags:
   - known
 type: scene
 title: The world ends
-sequence: 1
+sequence: 0
 storyDate: "2250"
 characters:
 ---
