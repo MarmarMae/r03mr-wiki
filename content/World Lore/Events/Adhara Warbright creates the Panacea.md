@@ -6,7 +6,7 @@ tags:
 type: scene
 title: Adhara Warbright creates the Panacea
 sequence: 3
-storyDate: "2253"
+storyDate: 2253~
 characters:
   - "[[Adhara Warbright|Adhara]]"
 ---

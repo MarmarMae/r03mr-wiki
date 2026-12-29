@@ -6,7 +6,7 @@ tags:
 type: scene
 title: Khamsa is founded
 sequence: 4
-storyDate: "2261"
+storyDate: 2261~
 characters:
   - "[[The Mayor|Mayor]]"
   - "[[Adhara Warbright|Adhara]]"
