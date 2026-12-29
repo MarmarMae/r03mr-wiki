@@ -12,6 +12,6 @@ characters:
   - "[[Adhara Warbright|Adhara]]"
   - "[[Taiyi Warbright|Taiyi]]"
   - "[[Pipoltr Warbright]]"
-  - "[[Caph Warbright|Rapeto]]"
+  - "[[Caph Warbright|Caph]]"
 ---
 The Five found Khamsa

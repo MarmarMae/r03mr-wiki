@@ -1,6 +1,6 @@
 ---
 aliases:
-  - Rapeto
+  - Caph
 tags:
   - npc
   - status/alive
@@ -10,7 +10,7 @@ tags:
 
 ## Profile
 
-| **Name**               | Rapeto Warbright     |
+| **Name**               | Caph Warbright       |
 | ---------------------- | -------------------- |
 | **Age**                | 27                   |
 | **DOB**                |                      |
