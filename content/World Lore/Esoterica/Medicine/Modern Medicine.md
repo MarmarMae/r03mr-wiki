@@ -7,7 +7,8 @@ tags:
 ---
 
 > [!quote] Medicine
-> placeholder
+> What's the neurological equivalent of a blood donation?
+> 
 
 ## Contents
 
