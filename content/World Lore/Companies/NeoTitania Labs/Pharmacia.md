@@ -10,7 +10,6 @@ Five tiers of pills, scaling from dregs to panacea (average person has a 2 or 3)
 - II
 - III
 - IV
-- V
-- VI [[Panacea]]
+- V [[Panacea]]
 
 [[NeoTitania Labs]]
