@@ -4,7 +4,7 @@ tags:
   - timing/history
   - known
 type: scene
-title: Squabbling Over Sand
+title: Superlumiary War
 sequence: 7
 storyDate: 2293-2320
 characters:

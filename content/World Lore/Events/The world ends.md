@@ -9,4 +9,4 @@ sequence: 0
 storyDate: "2250"
 characters:
 ---
-And I do mean that.
+Just the important parts. Mostly.
