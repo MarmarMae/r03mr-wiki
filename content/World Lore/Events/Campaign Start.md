@@ -10,7 +10,7 @@ characters:
   - "[[Maize]]"
   - "[[Erland]]"
   - "[[Gene]]"
-sequence: 8
+sequence: 10
 ---
 | **When**     | 8/8/3001              |
 | ------------ | --------------------- |

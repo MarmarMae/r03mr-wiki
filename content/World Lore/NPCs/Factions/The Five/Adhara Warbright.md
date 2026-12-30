@@ -22,7 +22,6 @@ tags:
 ## Backstory
 
 Adhara Warbright is the CEO of [[NeoTitania Labs]] and the uncrowned queen of [[The City of Khamsa]]. Her company and its innovations affect the daily lives of each citizen of the City of Five, from the richest to the most destitute, because Adhara Warbright traffics in life.
-<% tp.file.cursor(1) %>
 
 ## Timeline
 
